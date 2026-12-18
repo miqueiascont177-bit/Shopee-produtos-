@@ -1,0 +1,10 @@
+{
+  "name": "garimpo-shopee",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend do radar automático Garimpo Shopee",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
