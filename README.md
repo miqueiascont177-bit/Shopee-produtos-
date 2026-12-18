@@ -1,6 +1,6 @@
 # Garimpo Shopee
 
-Painel e backend em construção para monitorar oportunidades de produtos para afiliados, conforme os critérios definidos pelo usuário.
+Painel e backend em construção para garimpar produtos manualmente por categoria, conforme os critérios definidos pelo usuário.
 
 ## Critérios de garimpagem
 - Produtos com **1 a 10 vendas**; 6 é a referência intermediária, não o mínimo.
@@ -22,7 +22,7 @@ Painel e backend em construção para monitorar oportunidades de produtos para a
 - `vercel.json`: agenda uma execução a cada 30 minutos em hospedagem Vercel compatível.
 - `.env.example`: nomes das variáveis necessárias, sem credenciais reais.
 
-## O que ainda impede a automação real
+## Como o aplicativo deve funcionar\n1. A pessoa escolhe uma categoria (por exemplo, Eletrônicos, Móveis, Ferramentas ou Beleza).\n2. Toca em “Buscar produtos desta categoria” para iniciar a consulta manualmente.\n3. O sistema deve retornar até 10 produtos da categoria, aplicando vendas de 1 a 10 e os filtros opcionais de comissão, afiliados e data quando os campos existirem.\n4. A pessoa escolhe qual produto deseja divulgar.\n\nNão executar varreduras agendadas, nem buscas em segundo plano. A consulta real ainda depende da API oficial da Shopee; no momento a interface e o filtro por categoria estão preparados, mas a integração de busca ao vivo não está concluída.\n\n## O que ainda impede a busca real
 1. Aprovação da Shopee Affiliate Open API e acesso à documentação oficial da conta.
 2. Implementar o adaptador de acordo com os endpoints, assinatura e campos efetivamente documentados.
 3. Criar/configurar um projeto Supabase e executar `supabase/schema.sql`.
