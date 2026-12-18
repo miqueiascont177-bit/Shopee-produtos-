@@ -23,6 +23,8 @@ create table if not exists public.opportunities (
   )
 );
 
+alter table public.opportunities add column if not exists category text;
+
 create index if not exists opportunities_status_detected_idx
   on public.opportunities (status, detected_at desc);
 
