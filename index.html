@@ -32,13 +32,13 @@
 <div class="field"><label for="age">Anúncio recente</label><select id="age"><option value="">Definir depois / qualquer data</option><option value="7">Até 7 dias</option><option value="15">Até 15 dias</option><option value="30">Até 30 dias</option><option value="60">Até 60 dias</option><option value="90">Até 90 dias</option></select><small>A data só será filtrada se a fonte autorizada fornecer a publicação do anúncio.</small></div>
 <div class="field"><label for="commission">Comissão mínima (%)</label><input id="commission" type="number" min="0" max="100" step=".1" placeholder="Defina o que considera uma comissão boa"><small>Você pode ajustar o percentual; não vou inventar um valor mínimo.</small></div>
 <div class="field"><label for="affiliates">Máximo de afiliados divulgando</label><input id="affiliates" type="number" min="0" placeholder="Defina o limite de concorrência"><small>Em branco = não aplicar limite até termos o dado.</small></div>
-<div class="field"><label for="videos">Máximo de vídeos de criadores</label><input id="videos" type="number" min="0" value="3"><small>Preferência inicial: até 3 vídeos na página do produto/vendedor.</small></div>
+
 </div>
 <div style="height:15px"></div>
 <div class="checks">
 <label class="check"><input id="bonus" type="checkbox" checked><span><b>Verificar comissão extra</b><br>Mostrar quando existir e estiver disponível.</span></label>
 <label class="check"><input id="fewAffiliates" type="checkbox" checked><span><b>Priorizar poucos afiliados</b><br>Não inventar contagens ausentes.</span></label>
-<label class="check"><input id="fewVideos" type="checkbox" checked><span><b>Priorizar poucos vídeos</b><br>Dar preferência a 0, 1, 2 ou 3 vídeos.</span></label>
+
 <label class="check"><input id="recent" type="checkbox" checked><span><b>Priorizar anúncios recentes</b><br>Usar a data real quando disponível.</span></label>
 </div>
 <button class="btn" id="search" disabled>Buscar na Shopee — aguardando API</button>
@@ -50,13 +50,13 @@
 </section>
 <section class="card">
 <h2 class="heading">Produtos encontrados</h2>
-<p class="sub">A lista exibirá até 10 produtos que atendam aos critérios definidos.</p>
+<p class="sub">A lista exibirá até 10 produtos que atendam aos critérios definidos. Não é necessário informar quantidade de vídeos.</p>
 <div class="results"><table><thead><tr><th>Produto</th><th>Preço</th><th>Vendas</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Vídeos</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Nenhuma consulta realizada. Os resultados aparecerão aqui quando a API estiver conectada.</div></div>
-<p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A seleção respeitará vendas de 1 a 10 e retornará no máximo 10 produtos.</p>
+<p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará vendas de 1 a 10 e retornará no máximo 10 produtos.</p>
 </section>
 </main>
 <script>
-const ids=["keyword","salesMin","salesMax","age","commission","affiliates","videos","bonus","fewAffiliates","fewVideos","recent"];
+const ids=["keyword","salesMin","salesMax","age","commission","affiliates","bonus","fewAffiliates","recent"];
 function saveFilters(){const data={};ids.forEach(id=>{const e=document.getElementById(id);data[id]=e.type==="checkbox"?e.checked:e.value});try{localStorage.setItem("garimpoShopeeFilters",JSON.stringify(data));}catch{}}
 function loadFilters(){try{const d=JSON.parse(localStorage.getItem("garimpoShopeeFilters")||"{}");ids.forEach(id=>{if(d[id]!==undefined){const e=document.getElementById(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id]}})}catch{}}
 loadFilters();ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilters));
