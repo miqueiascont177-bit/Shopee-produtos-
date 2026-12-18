@@ -6,13 +6,13 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Método não permitido." });
   }
-
   return res.status(200).json({
     service: "Garimpo Shopee",
     status: "backend_created",
+    mode: "manual_category_search",
     databaseConfigured: configured(),
-    schedule: "A cada 30 minutos (quando implantado em hospedagem compatível)",
+    scheduledScanning: false,
     shopee: getShopeeConnectionStatus(),
-    note: "A busca real depende da aprovação e da documentação oficial da Shopee."
+    note: "A consulta é iniciada pelo usuário após escolher uma categoria. A busca real depende da API oficial da Shopee."
   });
 };
