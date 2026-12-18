@@ -16,9 +16,12 @@
 <section class="card">
 <h2 class="heading">Sua estratégia de garimpagem</h2>
 <p class="sub">Os critérios abaixo seguem o que você definiu. Não vamos priorizar produtos com muitas vendas.</p>
-<div class="field">
-<label>Palavra-chave ou categoria</label>
-<input id="keyword" placeholder="Ex.: TV, ferramentas, móveis, beleza">
+<div class="grid">
+<div class="field"><label for="category">Escolha o tipo de produto</label>
+<select id="category">
+<option value="Eletrônicos">Eletrônicos</option><option value="Casa e decoração">Casa e decoração</option><option value="Móveis">Móveis</option><option value="Roupas e acessórios">Roupas e acessórios</option><option value="Beleza e cuidados pessoais">Beleza e cuidados pessoais</option><option value="Ferramentas">Ferramentas</option><option value="Acessórios para celular">Acessórios para celular</option><option value="Brinquedos e jogos">Brinquedos e jogos</option><option value="Esportes">Esportes</option><option value="Outros">Outros</option>
+</select></div>
+<div class="field" id="otherWrap" style="display:none"><label for="otherCategory">Qual tipo de produto?</label><input id="otherCategory" placeholder="Digite a categoria desejada"></div>
 </div>
 <div style="height:15px"></div>
 <label style="font-weight:700;font-size:12px;display:block;margin-bottom:8px">Quantidade de vendas</label>
@@ -51,7 +54,7 @@
 <section class="card">
 <h2 class="heading">Produtos encontrados</h2>
 <p class="sub">A lista exibirá até 10 produtos da categoria que você escolheu. Você inicia cada consulta manualmente. Não é necessário informar quantidade de vídeos.</p>
-<div class="results"><table><thead><tr><th>Produto</th><th>Preço</th><th>Vendas</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Vídeos</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Escolha uma categoria e toque em “Buscar produtos”. Os resultados só aparecerão quando houver dados disponíveis no banco.</div></div>
+<div class="results"><table><thead><tr><th>Produto</th><th>Preço</th><th>Vendas</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Escolha uma categoria e toque em “Buscar produtos”. Os resultados só aparecerão quando houver dados disponíveis no banco.</div></div>
 <p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará a categoria escolhida, vendas de 1 a 10 e retornará no máximo 10 produtos.</p>
 </section>
 </main>
@@ -59,7 +62,37 @@
 const ids=["category","otherCategory","salesMin","salesMax","age","commission","affiliates","bonus","fewAffiliates","recent"];
 function saveFilters(){const data={};ids.forEach(id=>{const e=document.getElementById(id);data[id]=e.type==="checkbox"?e.checked:e.value});try{localStorage.setItem("garimpoShopeeFilters",JSON.stringify(data));}catch{}}
 function loadFilters(){try{const d=JSON.parse(localStorage.getItem("garimpoShopeeFilters")||"{}");ids.forEach(id=>{if(d[id]!==undefined){const e=document.getElementById(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id]}})}catch{}}
-loadFilters();ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilters));
-document.getElementById("search").addEventListener("click",()=>alert("A conexão oficial da Shopee ainda não está configurada. Assim que o acesso for aprovado e as credenciais forem configuradas com segurança no servidor, ativaremos a busca."));
+loadFilters();
+const categoryEl=document.getElementById("category"),otherWrap=document.getElementById("otherWrap");
+function updateOther(){otherWrap.style.display=categoryEl.value==="Outros"?"block":"none";saveFilters()}
+ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilters));
+categoryEl.addEventListener("change",updateOther);updateOther();
+const searchButton=document.getElementById("search");
+searchButton.disabled=false;searchButton.textContent="Buscar produtos desta categoria";
+searchButton.addEventListener("click",async()=>{
+ const category=categoryEl.value==="Outros"?document.getElementById("otherCategory").value.trim():categoryEl.value;
+ if(!category){alert("Digite o tipo de produto.");return}
+ const min=Number(document.getElementById("salesMin").value||1),max=Number(document.getElementById("salesMax").value||10);
+ if(min<1||max>10||min>max){alert("Use vendas entre 1 e 10 e confira o mínimo e o máximo.");return}
+ searchButton.disabled=true;searchButton.textContent="Consultando...";
+ try{
+  const params=new URLSearchParams({category,sales_min:String(min),sales_max:String(max)});
+  const commission=document.getElementById("commission").value,affiliates=document.getElementById("affiliates").value,age=document.getElementById("age").value;
+  if(commission)params.set("commission_min",commission);
+  if(affiliates)params.set("affiliate_max",affiliates);
+  if(age)params.set("listing_days",age);
+  const response=await fetch("/api/opportunities?"+params.toString()),data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Não foi possível consultar os produtos.");
+  const rows=document.getElementById("rows"),empty=document.getElementById("empty");rows.innerHTML="";
+  (data.opportunities||[]).slice(0,10).forEach(p=>{
+   const tr=document.createElement("tr");
+   [p.title,p.price==null?"não disponível":p.price,p.sales_count==null?"não disponível":p.sales_count,p.listing_created_at?new Date(p.listing_created_at).toLocaleDateString("pt-BR"):"não disponível",p.commission_percent==null?"não disponível":p.commission_percent+"%",p.extra_commission_percent==null?"não disponível":p.extra_commission_percent+"%",p.affiliate_count==null?"não disponível":p.affiliate_count].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+   const link=document.createElement("td");if(p.product_url){const a=document.createElement("a");a.href=p.product_url;a.target="_blank";a.rel="noopener";a.textContent="Abrir";link.appendChild(a)}else link.textContent="não disponível";tr.appendChild(link);rows.appendChild(tr);
+  });
+  empty.style.display=(data.opportunities||[]).length?"none":"block";
+  if(!(data.opportunities||[]).length)empty.textContent="Ainda não há produtos cadastrados nesta categoria. A busca ao vivo depende da conexão oficial da API Shopee.";
+ }catch(e){alert(e.message)}
+ finally{searchButton.disabled=false;searchButton.textContent="Buscar produtos desta categoria"}
+});
 </script>
 </body></html>
