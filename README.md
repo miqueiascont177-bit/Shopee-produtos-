@@ -1,27 +1,24 @@
-# Peneira Shopee
+# Garimpo Shopee
 
-Painel web inicial para filtrar oportunidades de produtos de afiliados.
+Painel de garimpagem de produtos para afiliados, configurado de acordo com a estratégia definida pelo usuário.
 
-## O que já funciona
-- Busca por nome/palavra-chave.
-- Filtros de vendas, preço, comissão, quantidade de afiliados e dias desde a publicação.
-- Filtro por categoria e ordenação.
-- Importação de planilha CSV.
-- Dados demonstrativos claramente identificados como fictícios.
+## Estratégia configurada
+- Produtos com **1 a 10 vendas**; 6 vendas é apenas a referência intermediária.
+- Prioridade para anúncios recentes.
+- Comissão boa, com possibilidade de verificar comissão extra.
+- Poucos afiliados divulgando.
+- Preferência por produtos com até 3 vídeos de criadores na página do produto/vendedor.
+- Retornar no máximo 10 produtos.
+- Não priorizar produtos com volume alto de vendas.
+- Não inventar dados: campos ausentes devem aparecer como "não disponível".
 
-## Como executar
-Abra `index.html` no navegador. Para publicar gratuitamente, ative GitHub Pages nas configurações do repositório, selecionando a branch principal e a pasta raiz.
+## Estado da integração
+A interface está preparada, mas a API ainda não está conectada. O acesso à Shopee Affiliate Open API foi solicitado pelo usuário e depende de aprovação, credenciais e documentação/permissões disponíveis para a conta.
 
-## Formato CSV
-Cabeçalhos esperados: `nome,preco,vendas,comissao,afiliados,dias_publicado,categoria,url`.
+A página estática do GitHub Pages não pode guardar App Secret com segurança nem fazer uma integração privada de forma segura. A próxima etapa exige um backend/serverless autorizado e configuração de credenciais em variáveis de ambiente (por exemplo, `SHOPEE_APP_ID` e `SHOPEE_APP_SECRET`). Nunca inserir o App Secret no `index.html`, no repositório público ou em mensagens.
 
-Exemplo:
-```csv
-nome,preco,vendas,comissao,afiliados,dias_publicado,categoria,url
-Produto exemplo,49.90,1200,10,80,14,Casa,https://...
-```
+## Limites dos dados
+A disponibilidade de data de publicação, número de afiliados concorrentes e quantidade de vídeos de criadores precisa ser confirmada na API/documentação liberada para a conta. Se esses campos não forem fornecidos por uma fonte autorizada, devem ser exibidos como "não disponível", sem scraping não autorizado nem estimativas.
 
-## Integração real com a Shopee
-Esta versão ainda não consulta a Shopee automaticamente. Os números demonstrativos são fictícios e a importação CSV depende de dados fornecidos pelo usuário. A próxima etapa é integrar uma API oficial/autorizada de afiliados, respeitando os campos e limites disponibilizados. Credenciais devem ficar no servidor, em variáveis de ambiente, nunca no JavaScript público do navegador.
-
-Campos como número de afiliados divulgando o produto e data original de publicação só poderão ser filtrados quando a fonte autorizada fornecer esses dados.
+## Publicação
+Abra `index.html` ou publique a branch `main` pela opção GitHub Pages nas configurações do repositório.
