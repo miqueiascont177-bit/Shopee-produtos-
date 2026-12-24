@@ -3,9 +3,10 @@ const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 const PAGE_SIZE = 50;
 
 async function searchShopee(keyword, page, appId, secret, itemId) {
+  const itemFilter = itemId ? ", itemId: " + Number(itemId) : "";
   const query = [
     "query {",
-    "  productOfferV2(keyword: " + JSON.stringify(keyword) + (itemId ? ", itemId: " + Number(itemId) : "") + ", sortType: 1, page: " + page + ", limit: " + PAGE_SIZE + ") {",
+    "  productOfferV2(keyword: " + JSON.stringify(keyword) + itemFilter + ", sortType: 1, page: " + page + ", limit: " + PAGE_SIZE + ") {",
     "    nodes {",
     "      itemId productName price priceMin priceMax imageUrl productLink offerLink",
     "      shopId shopName sales ratingStar",
@@ -21,8 +22,7 @@ async function searchShopee(keyword, page, appId, secret, itemId) {
     .digest("hex");
   const authorization = "SHA256 Credential=" + appId + ", Timestamp=" + timestamp + ", Signature=" + signature;
 
-  let response;
-  let result;
+  let response, result;
   try {
     response = await fetch(ENDPOINT, {
       method: "POST",
@@ -30,7 +30,7 @@ async function searchShopee(keyword, page, appId, secret, itemId) {
       body: payload
     });
     result = await response.json();
-  } catch (error) {
+  } catch (_) {
     throw new Error("Não consegui conectar à Shopee. Tente novamente.");
   }
 
@@ -50,54 +50,63 @@ async function searchShopee(keyword, page, appId, secret, itemId) {
   }
 
   const data = result.data.productOfferV2;
-  return {
-    products: data.nodes || [],
-    pageInfo: data.pageInfo || { page, limit: PAGE_SIZE, hasNextPage: false }
-  };
+  return { products: data.nodes || [], pageInfo: data.pageInfo || { page, limit: PAGE_SIZE, hasNextPage: false } };
 }
 
-function extractIds(url) {
+function extractItemId(url) {
   const patterns = [
-    /\\/product\\/(\\d+)\\/(\\d+)/i,
-    /-i\\.(\\d+)\\.(\\d+)/i,
-    /[?&]shopid=(\\d+).*?[?&]itemid=(\\d+)/i,
-    /[?&]itemid=(\\d+).*?[?&]shopid=(\\d+)/i
+    /\/product\/\d+\/(\d+)/i,
+    /-i\.\d+\.(\d+)/i,
+    /[?&]itemid=(\d+)/i
   ];
-  for (let i=0;i<patterns.length;i++) {
-    const m=url.match(patterns[i]);
-    if (m) return i===3 ? {shopId:m[2],itemId:m[1]} : {shopId:m[1],itemId:m[2]};
+  for (const pattern of patterns) {
+    const match = String(url).match(pattern);
+    if (match) return match[1];
   }
   return null;
 }
 
 async function resolveShopeeUrl(input) {
-  let current=input;
+  let parsed;
   try {
-    const parsed=new URL(input);
-    if (!/(^|\\.)shopee\\.com\\.br$/i.test(parsed.hostname)) throw new Error();
-    const response=await fetch(input,{method:"GET",redirect:"follow",headers:{"User-Agent":"Mozilla/5.0"}});
-    current=response.url || input;
+    parsed = new URL(input);
+    if (!/(^|\.)shopee\.com\.br$/i.test(parsed.hostname)) throw new Error("domínio");
   } catch (_) {
-    throw new Error("Não consegui abrir esse link. Cole um link válido de produto da Shopee.");
+    throw new Error("Cole um link válido de produto da Shopee Brasil.");
   }
-  const ids=extractIds(current) || extractIds(input);
-  if (!ids) throw new Error("Não consegui identificar o código do produto nesse link. Tente copiar o link direto da página do anúncio.");
-  return ids;
+
+  let resolved = input;
+  try {
+    const response = await fetch(input, {
+      method: "GET",
+      redirect: "follow",
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+    resolved = response.url || input;
+  } catch (_) {
+    // Alguns links curtos bloqueiam a resolução automática; ainda tentamos extrair o ID do próprio link.
+  }
+
+  const itemId = extractItemId(resolved) || extractItemId(input);
+  if (!itemId) {
+    throw new Error("Não consegui identificar o código desse anúncio. Tente colar o link direto da página do produto.");
+  }
+  return itemId;
 }
 
-function normalizeTitle(value) {
-  return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()
-    .replace(/\\b(kit|com|unidades?|pecas?|pcs|un|pçs|quantidade|promocao)\\b/g," ")
-    .replace(/\\b\\d+\\s*(unidades?|pecas?|pcs|un|pçs)?\\b/g," ")
-    .replace(/[^a-z0-9]+/g," ").trim().split(/\\s+/).filter(Boolean);
+function titleTokens(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\b(kit|com|unidades?|pecas?|pcs|un|pçs|quantidade|promocao)\b/g, " ")
+    .replace(/\b\d+\s*(unidades?|pecas?|pcs|un|pçs)?\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(token => token.length > 2);
 }
+
 function isSameProduct(reference, candidate) {
-  const a=normalizeTitle(reference), b=normalizeTitle(candidate);
-  if (!a.length || !b.length) return false;
-  const core=a.filter(t=>t.length>2);
-  if (!core.length) return false;
-  const matched=core.filter(t=>b.includes(t)).length;
-  return matched/core.length >= 0.72;
+  const base = [...new Set(titleTokens(reference))];
+  const other = new Set(titleTokens(candidate));
+  if (!base.length) return false;
+  const common = base.filter(token => other.has(token)).length;
+  return common / base.length >= 0.72;
 }
 
 module.exports = async function handler(req, res) {
@@ -112,19 +121,36 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: "A conexão com a API da Shopee não está configurada na Vercel." });
   }
 
-  const keyword = String((req.body && req.body.keyword) || "").trim();
+  let keyword = String((req.body && req.body.keyword) || "").trim();
+  const productUrl = String((req.body && req.body.productUrl) || "").trim();
   const page = Number((req.body && req.body.page) || 1);
-  if (!keyword || keyword.length > 100) {
-    return res.status(400).json({ error: "Digite o nome do produto que deseja pesquisar." });
+  let referenceProduct = null;
+
+  if (productUrl) {
+    try {
+      const itemId = await resolveShopeeUrl(productUrl);
+      const reference = await searchShopee("", 1, appId, secret, itemId);
+      referenceProduct = reference.products[0] || null;
+      if (!referenceProduct || !referenceProduct.productName) {
+        return res.status(404).json({ error: "A API não retornou os dados desse anúncio. Ele pode não estar disponível no catálogo de afiliados da sua conta." });
+      }
+      keyword = referenceProduct.productName;
+    } catch (error) {
+      return res.status(400).json({ error: error.message || "Não foi possível identificar o produto do link." });
+    }
   }
-  if (!Number.isInteger(page) || page < 1 || false) {
+
+  if (!keyword || keyword.length > 100) {
+    return res.status(400).json({ error: "Digite o nome do produto ou cole um link da Shopee." });
+  }
+  if (!Number.isInteger(page) || page < 1) {
     return res.status(400).json({ error: "Página de pesquisa inválida." });
   }
 
   try {
     const result = await searchShopee(keyword, page, appId, secret);
     const products = result.products
-      .filter(p => p && p.productName)
+      .filter(p => p && p.productName && (!referenceProduct || isSameProduct(referenceProduct.productName, p.productName)))
       .map(p => ({
         itemId: p.itemId || null,
         productName: p.productName,
@@ -140,10 +166,11 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       keyword,
+      referenceProduct: referenceProduct ? { productName: referenceProduct.productName, imageUrl: referenceProduct.imageUrl || null, itemId: referenceProduct.itemId || null } : null,
       products,
       page: Number(result.pageInfo.page) || page,
       hasNextPage: Boolean(result.pageInfo.hasNextPage),
-      message: products.length ? "" : "A Shopee não encontrou anúncios para essa pesquisa."
+      message: products.length ? "" : "A Shopee não encontrou anúncios correspondentes para essa pesquisa."
     });
   } catch (error) {
     return res.status(502).json({
