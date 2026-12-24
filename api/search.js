@@ -1,79 +1,59 @@
 const crypto = require("crypto");
 const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
+const PAGE_SIZE = 50;
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-async function searchShopee(keyword, appId, secret) {
-  const query = `{
-    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: 2, page: 1, limit: 50) {
-      nodes {
-        itemId
-        productName
-        sales
-        price
-        priceMin
-        priceMax
-        imageUrl
-        productLink
-        offerLink
-        periodStartTime
-      }
-    }
-  }`;
+async function searchShopee(keyword, page, appId, secret) {
+  const query = [
+    "query {",
+    "  productOfferV2(keyword: " + JSON.stringify(keyword) + ", sortType: 1, page: " + page + ", limit: " + PAGE_SIZE + ") {",
+    "    nodes {",
+    "      itemId productName price priceMin priceMax imageUrl productLink offerLink",
+    "      shopId shopName sales ratingStar",
+    "    }",
+    "    pageInfo { page limit hasNextPage }",
+    "  }",
+    "}"
+  ].join("\n");
   const payload = JSON.stringify({ query });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = crypto.createHash("sha256")
+    .update(String(appId) + String(timestamp) + payload + String(secret))
+    .digest("hex");
+  const authorization = "SHA256 Credential=" + appId + ", Timestamp=" + timestamp + ", Signature=" + signature;
 
-  // Repetir somente erros temporários da Shopee. Cada tentativa recebe
-  // assinatura e timestamp novos; erros de credencial/parâmetros não são repetidos.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const timestamp = Math.floor(Date.now() / 1000);
-    const signature = crypto.createHash("sha256")
-      .update(String(appId) + String(timestamp) + payload + String(secret))
-      .digest("hex");
-    const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
+  let response;
+  let result;
+  try {
+    response = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": authorization },
+      body: payload
+    });
+    result = await response.json();
+  } catch (error) {
+    throw new Error("Não consegui conectar à Shopee. Tente novamente.");
+  }
 
-    let response;
-    let result;
-    try {
-      response = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": authorization
-        },
-        body: payload
-      });
-      result = await response.json();
-    } catch (networkError) {
-      if (attempt === 0) {
-        await wait(1500);
-        continue;
-      }
-      throw new Error("Não consegui conectar à Shopee. Aguarde alguns segundos e tente novamente.");
-    }
-
-    const first = result.errors && result.errors[0];
-    const code = first && first.extensions && Number(first.extensions.code);
-    if (response.ok && !result.errors && result.data && result.data.productOfferV2) {
-      return result.data.productOfferV2.nodes || [];
-    }
-
-    // 10000 = falha temporária; 10030 = limite temporário de chamadas.
-    if (attempt === 0 && (code === 10000 || code === 10030 || response.status >= 500)) {
-      await wait(code === 10030 ? 5000 : 1500);
-      continue;
-    }
-
+  const first = result.errors && result.errors[0];
+  const code = first && first.extensions && Number(first.extensions.code);
+  if (!response.ok || result.errors || !result.data || !result.data.productOfferV2) {
     const messages = {
-      10000: "A Shopee apresentou uma falha temporária. Aguarde alguns segundos e tente novamente.",
-      10030: "A Shopee limitou temporariamente as pesquisas. Aguarde alguns segundos antes de pesquisar novamente.",
-      10020: "A Shopee recusou a assinatura da API. Confira as credenciais configuradas na Vercel.",
-      10035: "A conta ainda não tem acesso liberado a essa função da API da Shopee."
+      10000: "A Shopee apresentou uma falha temporária. Tente novamente.",
+      10020: "A Shopee recusou a assinatura da API. Confira as credenciais na Vercel.",
+      10030: "A Shopee limitou temporariamente as pesquisas. Aguarde e tente novamente.",
+      10035: "A conta ainda não tem acesso liberado a essa função da API."
     };
     const error = new Error(messages[code] || (first && first.message) || "A Shopee não conseguiu concluir a pesquisa.");
     error.code = code == null ? null : code;
     error.status = response.status;
     throw error;
   }
+
+  const data = result.data.productOfferV2;
+  return {
+    products: data.nodes || [],
+    pageInfo: data.pageInfo || { page, limit: PAGE_SIZE, hasNextPage: false }
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -89,35 +69,37 @@ module.exports = async function handler(req, res) {
   }
 
   const keyword = String((req.body && req.body.keyword) || "").trim();
+  const page = Number((req.body && req.body.page) || 1);
   if (!keyword || keyword.length > 100) {
     return res.status(400).json({ error: "Digite o nome do produto que deseja pesquisar." });
   }
+  if (!Number.isInteger(page) || page < 1 || page > 1000) {
+    return res.status(400).json({ error: "Página de pesquisa inválida." });
+  }
 
   try {
-    const products = await searchShopee(keyword, appId, secret);
-    const ranked = products
+    const result = await searchShopee(keyword, page, appId, secret);
+    const products = result.products
       .filter(p => p && p.productName)
-      .sort((a, b) => {
-        const salesDiff = (Number(b.sales) || 0) - (Number(a.sales) || 0);
-        if (salesDiff !== 0) return salesDiff;
-        return (Number(b.periodStartTime) || 0) - (Number(a.periodStartTime) || 0);
-      })
-      .slice(0, 3)
       .map(p => ({
-        itemId: p.itemId,
+        itemId: p.itemId || null,
         productName: p.productName,
-        sales: Number(p.sales) || 0,
         price: p.price != null ? Number(p.price) : (p.priceMin != null ? Number(p.priceMin) : null),
         imageUrl: p.imageUrl || null,
         productLink: p.productLink || null,
         offerLink: p.offerLink || p.productLink || null,
-        periodStartTime: p.periodStartTime || null
+        shopId: p.shopId || null,
+        shopName: p.shopName || null,
+        sales: p.sales == null ? null : Number(p.sales),
+        ratingStar: p.ratingStar == null ? null : Number(p.ratingStar)
       }));
 
     return res.status(200).json({
       keyword,
-      products: ranked,
-      message: ranked.length ? "" : "A Shopee não encontrou produtos para essa pesquisa."
+      products,
+      page: Number(result.pageInfo.page) || page,
+      hasNextPage: Boolean(result.pageInfo.hasNextPage),
+      message: products.length ? "" : "A Shopee não encontrou anúncios para essa pesquisa."
     });
   } catch (error) {
     return res.status(502).json({
