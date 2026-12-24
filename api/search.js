@@ -56,6 +56,8 @@ function normalizeText(value) {
 }
 
 const ALIAS_GROUPS = [
+  ["smart tv", "tv smart", "televisao smart", "televisor smart", "tv 4k", "tv led", "android tv", "google tv"],
+
   ["geladeira", "refrigerador", "frigobar"],
   ["tv", "smart tv", "televisao", "televisor"],
   ["ar condicionado", "arcondicionado", "climatizador"],
@@ -122,10 +124,20 @@ function relevance(productName, keyword) {
   if (!title) return 0;
   const titleTokens = tokens(title);
   const aliases = getAliasTerms(keyword).map(normalizeText);
-  if (aliases.some(alias => alias && title.includes(alias))) return 100;
+  if (aliases.some(alias => {
+    if (!alias) return false;
+    if (alias.length <= 2) return titleTokens.includes(alias);
+    return title.includes(alias);
+  })) return 100;
 
   const queryTokens = tokens(keyword);
   if (!queryTokens.length) return 0;
+  // Em buscas por Smart TV, muitos vendedores omitem "smart" e anunciam apenas
+  // marca/modelo + TV; inclui esses aparelhos, mas evita acessórios de TV.
+  if (queryTokens.includes("smart") && queryTokens.includes("tv") && titleTokens.includes("tv")) {
+    const accessoryTerms = ["suporte", "rack", "painel", "cabo", "antena", "controle", "conversor", "receptor", "capa", "pelicula"];
+    if (!accessoryTerms.some(term => titleTokens.includes(term))) return 84;
+  }
   const matched = queryTokens.filter(q => {
     if (titleTokens.some(t => t === q || (q.length >= 4 && (t.includes(q) || q.includes(t))))) return true;
     if (q.length >= 5 && titleTokens.some(t => levenshtein(q, t) <= 1)) return true;
