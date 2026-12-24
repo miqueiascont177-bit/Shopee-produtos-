@@ -9,7 +9,7 @@ function validShopeeUrl(value) {
 function getItemId(value) {
   try {
     const url = new URL(value);
-    const match = url.pathname.match(/-i\\.(\\d+)\\.(\\d+)/) || url.pathname.match(/\\/product\\/(\\d+)\\/(\\d+)/);
+    const match = url.pathname.match(/-i\.(\d+)\.(\d+)/) || url.pathname.match(/\/product\/(\d+)\/(\d+)/);
     return match ? match[2] : "";
   } catch { return ""; }
 }
