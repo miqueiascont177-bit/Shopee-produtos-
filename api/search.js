@@ -74,7 +74,7 @@ const ALIASES = {
 function searchTerms(keyword) {
   const normalized = normalizeText(keyword);
   const aliases = ALIASES[normalized] || [keyword];
-  return [...new Set([keyword, ...aliases])].slice(0, 4);
+  return [...new Set([keyword, ...aliases])].slice(0, 3);
 }
 
 function matchesRequestedProduct(productName, keyword) {
@@ -152,13 +152,15 @@ module.exports = async function handler(req, res) {
     ? req.body.mode : "equilibrado";
   try {
     const terms = searchTerms(keyword);
-    const results = await Promise.all(terms.map(async term => {
+    const results = [];
+    for (const term of terms) {
       const [best, offers] = await Promise.all([
         fetchOffers(appId, secret, term, 2),
         fetchOffers(appId, secret, term, 1)
       ]);
-      return { term, best, offers };
-    }));
+      results.push({ term, best, offers });
+      if (term !== terms[terms.length - 1]) await new Promise(resolve => setTimeout(resolve, 350));
+    }
     const allBest = results.flatMap(r => r.best).filter(p => matchesRequestedProduct(p.productName, keyword));
     const allOffers = results.flatMap(r => r.offers).filter(p => matchesRequestedProduct(p.productName, keyword));
     const dedupe = list => {
@@ -185,7 +187,7 @@ module.exports = async function handler(req, res) {
       if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) return false;
       return true;
     });
-    const ranked = scoreProducts(filtered, mode).slice(0, 20);
+    const ranked = scoreProducts(filtered, mode).slice(0, 10);
     return res.status(200).json({
       keyword, mode, referenceProduct: {
         ...reference, salesApi: reference.sales == null ? null : reference.sales,
