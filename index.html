@@ -15,41 +15,13 @@
 </section>
 <section class="card">
 <h2 class="heading">Sua estratégia de garimpagem</h2>
-<p class="sub">Escolha o produto e o tipo de oportunidade. O sistema compara os anúncios pelos dados disponíveis e explica os sinais encontrados.</p>
-<div class="grid">
-<div class="field"><label for="category">Escolha o tipo de produto</label>
-<select id="category">
-<option value="Eletrônicos">Eletrônicos</option><option value="Eletrodomésticos">Eletrodomésticos</option><option value="Casa e decoração">Casa e decoração</option><option value="Móveis">Móveis</option><option value="Roupas e acessórios">Roupas e acessórios</option><option value="Beleza e cuidados pessoais">Beleza e cuidados pessoais</option><option value="Ferramentas">Ferramentas</option><option value="Acessórios para celular">Acessórios para celular</option><option value="Brinquedos e jogos">Brinquedos e jogos</option><option value="Esportes">Esportes</option><option value="Outros">Outros</option>
-</select></div>
-<div class="field" id="otherWrap" style="display:none"><label for="otherCategory">Qual tipo de produto?</label><input id="otherCategory" placeholder="Digite a categoria desejada"></div>
-</div>
-<div class="field" id="subtypeWrap" style="display:none;margin-top:13px"><label for="subtype">Escolha o produto específico</label><select id="subtype"></select><small>Escolha o item exato para pesquisar somente produtos da mesma categoria.</small></div>
-<div style="height:15px"></div>
-<label style="font-weight:700;font-size:12px;display:block;margin-bottom:8px">Quantidade de vendas — filtro suspenso</label>
-<p class="muted">A contagem retornada pela API não foi validada contra o total exibido no anúncio. Por segurança, este filtro está temporariamente desativado.</p>
-<div class="sales">
-<div class="field"><label for="salesMin">Mínimo</label><input id="salesMin" type="number" value="1" min="1" disabled></div>
-<div class="middle"><b>6</b><span>Referência intermediária</span></div>
-<div class="field"><label for="salesMax">Máximo</label><input id="salesMax" type="number" value="10" min="1" disabled></div>
-</div>
-<div style="height:14px"></div>
-<div class="grid">
-<div class="field"><label for="age">Anúncio recente</label><select id="age" disabled><option value="">Definir depois / qualquer data</option><option value="7">Até 7 dias</option><option value="15">Até 15 dias</option><option value="30">Até 30 dias</option><option value="60">Até 60 dias</option><option value="90">Até 90 dias</option></select><small>A API atual não informa a data de criação do anúncio; esse filtro fica desativado.</small></div>
-<div class="field"><label for="commission">Comissão mínima (%)</label><input id="commission" type="number" min="0" max="100" step=".1" placeholder="Sem mínimo"><small>O ranking considera comissão e valor estimado por venda.</small></div><div class="field"><label for="mode">Estratégia da peneira</label><select id="mode"><option value="equilibrado">Equilibrado — procura + oportunidade</option><option value="pouco_explorados">Pouco explorados — sinais de menor volume</option><option value="demanda">Demanda comprovada — maior procura na API</option></select><small>A pontuação compara apenas os produtos desta busca; não prevê vendas.</small></div>
-<div class="field"><label for="affiliates">Máximo de afiliados divulgando</label><input id="affiliates" type="number" min="0" placeholder="Não disponível pela API" disabled><small>A API atual não informa quantos afiliados divulgam o produto.</small></div>
-
+<p class="sub">Digite qualquer palavra-chave. A busca procura anúncios daquele produto, independentemente da marca, e classifica as melhores oportunidades pelos dados disponíveis.</p>
+<div class="field">
+<label for="keyword">O que você quer pesquisar?</label>
+<input id="keyword" type="text" placeholder="Ex.: Smart TV, geladeira, furadeira, vestido feminino..." autocomplete="off" maxlength="100">
+<small>Escreva o nome do produto ou tipo de produto. Não precisa escolher categoria nem marca.</small>
 </div>
 <div style="height:15px"></div>
-<div class="checks">
-<label class="check"><input id="bonus" type="checkbox" checked disabled><span><b>Comissão extra (não disponível na API)</b><br>Mostrar quando existir e estiver disponível.</span></label>
-<label class="check"><input id="fewAffiliates" type="checkbox" checked disabled><span><b>Concorrência (não disponível na API)</b><br>Não inventar contagens ausentes.</span></label>
-
-<label class="check"><input id="recent" type="checkbox" checked disabled><span><b>Data de publicação (não disponível na API)</b><br>Usar a data real quando disponível.</span></label>
-</div>
-<button class="btn" id="autoScan">Peneirar o produto selecionado</button>
-<button class="btn secondary" id="search" disabled>Busca manual por categoria</button>
-<p class="muted">A busca consulta variações do termo escolhido, remove anúncios repetidos e classifica até 10 oportunidades. Vendas da API são apenas um sinal auxiliar; concorrência, data de publicação e comissão extra só entram no ranking quando houver dados verificáveis. O App Secret fica somente na Vercel.</p>
-</section>
 <section class="card">
 <div class="api"><div><h2 class="heading" style="margin-bottom:5px">Conexão com a Shopee</h2><div class="muted">Consulta manual por categoria. Nenhuma busca será executada em segundo plano.</div></div><a href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">Central de Afiliados ↗</a></div>
 <div style="margin-top:13px"><span class="pill warn" id="apiStatus">Verificando configuração da API...</span></div>
@@ -199,60 +171,29 @@ fetch("/api/status").then(r=>r.json()).then(data=>{
  apiStatus.textContent="Não foi possível verificar a configuração das APIs";
  apiStatus.className="pill warn";
 });
-const categoryEl=document.getElementById("category"),otherWrap=document.getElementById("otherWrap");
-const subtypeWrap=document.getElementById("subtypeWrap"),subtypeEl=document.getElementById("subtype");
-const productTypes={
- "Eletrônicos":["TV","Câmera de segurança","Notebook","Tablet","Fone Bluetooth","Caixa de som","Projetor","Monitor","Teclado gamer","Mouse sem fio"],
- "Eletrodomésticos":["Geladeira","Freezer","Fogão","Cooktop","Forno elétrico","Micro-ondas","Air fryer","Liquidificador","Batedeira","Cafeteira","Máquina de lavar","Ventilador","Ar-condicionado","Aspirador de pó"],
- "Casa e decoração":["Luminária","Cortina","Tapete","Organizador","Jogo de cama","Espelho decorativo","Prateleira","Relógio de parede","Utensílios de cozinha"],
- "Móveis":["Cantoneira para móveis","Suporte para prateleira","Pinos para prateleira","Mesa","Cadeira","Estante","Guarda-roupa","Painel para TV","Puxador de móvel"],
- "Roupas e acessórios":["Vestido feminino","Blusa feminina","Calça feminina","Conjunto feminino","Bolsa feminina","Tênis","Sandália","Relógio","Óculos"],
- "Beleza e cuidados pessoais":["Secador de cabelo","Chapinha","Modelador de cachos","Escova secadora","Maquiagem","Skincare","Aparador de pelos","Unhas postiças"],
- "Ferramentas":["Parafusadeira","Furadeira","Jogo de ferramentas","Trena","Alicate","Chave de impacto","Serra"],
- "Acessórios para celular":["Capinha","Película","Carregador","Cabo USB","Suporte para celular","Fone de ouvido","Power bank"],
- "Brinquedos e jogos":["Brinquedo educativo","Boneca","Carrinho","Jogo de tabuleiro","Controle gamer","Acessório gamer"],
- "Esportes":["Garrafa térmica","Elástico de treino","Halter","Tapete de yoga","Bola","Mochila esportiva"]
-};
-function updateOther(){
- otherWrap.style.display=categoryEl.value==="Outros"?"block":"none";
- subtypeWrap.style.display=categoryEl.value==="Outros"?"none":"block";
- if(categoryEl.value!=="Outros"){
-  const previous=subtypeEl.value;
-  const options=productTypes[categoryEl.value]||[categoryEl.value];
-  subtypeEl.innerHTML="";
-  options.forEach(type=>{const option=document.createElement("option");option.value=type;option.textContent=type;subtypeEl.appendChild(option)});
-  if(options.includes(previous))subtypeEl.value=previous;
- }
- saveFilters();
-}
-ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilters));
-categoryEl.addEventListener("change",updateOther);updateOther();
-subtypeEl.addEventListener("change",saveFilters);
+const keywordInput=document.getElementById("keyword");
 const searchButton=document.getElementById("search");
 searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee";
 searchButton.addEventListener("click",async()=>{
- const category=categoryEl.value==="Outros"?document.getElementById("otherCategory").value.trim():categoryEl.value;
- const selectedType=category==="Outros"?category:subtypeEl.value;
- const keyword=selectedType;
- if(!keyword){alert("Escolha o tipo de produto.");return}
+ const keyword=keywordInput.value.trim();
+ if(!keyword){alert("Digite o produto que deseja pesquisar.");keywordInput.focus();return}
  searchButton.disabled=true;searchButton.textContent="Buscando na Shopee...";
  const rows=document.getElementById("rows"),empty=document.getElementById("empty");
- renderReference(null);rows.innerHTML="";empty.style.display="block";empty.textContent="Pesquisando nomes alternativos e anúncios relacionados na Shopee...";
+ renderReference(null);rows.innerHTML="";empty.style.display="block";empty.textContent="Pesquisando anúncios de "+keyword+" em diferentes ordenações da Shopee...";
  try{
   const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    keyword,
    mode:document.getElementById("mode").value,
-   commissionMin:document.getElementById("commission").value||null,
-   affiliateMax:document.getElementById("affiliates").value||null,
-   listingDays:document.getElementById("age").value||null
+   commissionMin:document.getElementById("commission").value||null
   })});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Não foi possível consultar a Shopee.");
   renderReference(data.referenceProduct);
   renderProducts((data.products||[]).slice(0,10));
   empty.style.display=(data.products||[]).length?"none":"block";
-  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhum anúncio relacionado foi encontrado. Tente outra forma de escrever o produto ou escolha um tipo mais específico.";
-  if(data.salesNotice)empty.textContent+=" "+data.salesNotice;if(data.scoreNotice)empty.textContent+=" "+data.scoreNotice;
+  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhum anúncio relacionado foi encontrado. Tente outra palavra-chave.";
+  if(data.salesNotice)empty.textContent+=" "+data.salesNotice;
+  if(data.scoreNotice)empty.textContent+=" "+data.scoreNotice;
  }catch(e){empty.textContent=e.message;alert(e.message)}
  finally{searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee"}
 });
