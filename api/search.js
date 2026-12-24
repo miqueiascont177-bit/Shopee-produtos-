@@ -1,0 +1,103 @@
+const crypto = require("crypto");
+
+const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
+
+function buildQuery(keyword, page, limit) {
+  const safeKeyword = JSON.stringify(keyword);
+  return `{
+    productOfferV2(keyword: ${safeKeyword}, sortType: 5, page: ${page}, limit: ${limit}) {
+      nodes {
+        itemId commissionRate appExistRate appNewRate webExistRate webNewRate
+        commission price sales imageUrl productName shopName productLink offerLink
+        periodEndTime periodStartTime priceMin priceMax productCatIds ratingStar
+        priceDiscountRate shopId shopType sellerCommissionRate shopeeCommissionRate
+      }
+      pageInfo { page limit hasNextPage scrollId }
+    }
+  }`;
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Método não permitido." });
+  }
+
+  const appId = process.env.SHOPEE_APP_ID;
+  const secret = process.env.SHOPEE_APP_SECRET;
+  if (!appId || !secret) {
+    return res.status(503).json({
+      error: "A API ainda não está configurada na hospedagem. Cadastre SHOPEE_APP_ID e SHOPEE_APP_SECRET nas variáveis de ambiente da Vercel."
+    });
+  }
+
+  const keyword = String((req.body && req.body.keyword) || "").trim();
+  if (!keyword || keyword.length > 100) {
+    return res.status(400).json({ error: "Digite um tipo de produto válido (até 100 caracteres)." });
+  }
+
+  const salesMin = Math.max(1, Math.min(10, Number(req.body.salesMin || 1)));
+  const salesMax = Math.max(salesMin, Math.min(10, Number(req.body.salesMax || 10)));
+  const commissionMin = req.body.commissionMin === null || req.body.commissionMin === ""
+    ? null : Number(req.body.commissionMin);
+  const affiliateMax = req.body.affiliateMax === null || req.body.affiliateMax === ""
+    ? null : Number(req.body.affiliateMax);
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const payload = JSON.stringify({ query: buildQuery(keyword, 1, 20) });
+  const factor = String(appId) + String(timestamp) + payload + String(secret);
+  const signature = crypto.createHash("sha256").update(factor).digest("hex");
+  const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
+
+  try {
+    const upstream = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": authorization
+      },
+      body: payload
+    });
+    const result = await upstream.json();
+
+    if (!upstream.ok || result.errors || !result.data || !result.data.productOfferV2) {
+      const detail = result.errors && result.errors[0] && result.errors[0].message;
+      return res.status(upstream.status >= 400 ? upstream.status : 502).json({
+        error: detail || "A Shopee não retornou uma resposta válida. Confira as permissões da API e tente novamente."
+      });
+    }
+
+    let products = result.data.productOfferV2.nodes || [];
+    products = products.filter(p => {
+      const sales = Number(p.sales);
+      const rate = Number(p.commissionRate);
+      if (!Number.isFinite(sales) || sales < salesMin || sales > salesMax) return false;
+      if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) return false;
+      // A Open API consultada não informa contagem de afiliados nem data de publicação.
+      // Não aplicar filtros para campos que a fonte não fornece.
+      return true;
+    });
+
+    products.sort((a, b) =>
+      (Number(b.commissionRate) - Number(a.commissionRate)) ||
+      (Number(a.sales) - Number(b.sales))
+    );
+
+    return res.status(200).json({
+      keyword,
+      received: (result.data.productOfferV2.nodes || []).length,
+      products: products.slice(0, 10).map(p => ({
+        ...p,
+        extraCommission: null,
+        affiliateCount: null,
+        listingCreatedAt: null
+      })),
+      unavailableFields: ["data de publicação", "quantidade de afiliados", "comissão extra"],
+      message: products.length
+        ? undefined
+        : "A Shopee retornou ofertas, mas nenhuma das 20 primeiras corresponde ao intervalo de vendas escolhido. A consulta usa a ordenação por maior comissão; tente outra palavra-chave."
+    });
+  } catch (error) {
+    return res.status(502).json({ error: "Falha ao conectar à API da Shopee. Tente novamente." });
+  }
+};
