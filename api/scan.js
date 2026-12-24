@@ -76,11 +76,10 @@ module.exports = async function handler(req, res) {
       } else {
         const nodes = result.data.productOfferV2.nodes || [];
         for (const product of nodes) {
-          const sales = Number(product.sales);
           const rate = Number(product.commissionRate);
-          if (!Number.isFinite(sales) || sales < salesMin || sales > salesMax) continue;
           if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) continue;
-          found.push({ ...product, segment: item.segment, matchedKeyword: item.keyword });
+          // Não filtrar por sales: sua equivalência com as vendas totais do anúncio não foi validada.
+          found.push({ ...product, salesApi: product.sales == null ? null : product.sales, sales: null, salesVerified: false, segment: item.segment, matchedKeyword: item.keyword });
         }
       }
       if (i < SEARCHES.length - 1) await wait(350);
@@ -95,8 +94,7 @@ module.exports = async function handler(req, res) {
 
     const products = Array.from(unique.values()).sort((a, b) =>
       (Number(b.commissionRate) - Number(a.commissionRate)) ||
-      (Number(b.ratingStar) - Number(a.ratingStar)) ||
-      (Number(a.sales) - Number(b.sales))
+      (Number(b.ratingStar) - Number(a.ratingStar))
     ).slice(0, 20);
 
     return res.status(200).json({
@@ -104,10 +102,11 @@ module.exports = async function handler(req, res) {
       completed: SEARCHES.length - errors.length,
       errors,
       products,
-      unavailableFields: ["data de publicação", "quantidade de afiliados", "comissão extra"],
+      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados", "comissão extra"],
+      salesNotice: "O campo sales da API não foi confirmado como total de vendas exibido na página do anúncio. A contagem não é usada como filtro.",
       message: products.length
-        ? "Varredura concluída. Produtos ordenados por comissão, avaliação e vendas baixas."
-        : "Nenhum produto com 1 a 10 vendas foi encontrado nos termos pesquisados. Tente novamente mais tarde."
+        ? "Varredura concluída. Produtos ordenados por comissão e avaliação. Confira as vendas diretamente na Shopee."
+        : "Nenhuma oferta foi encontrada com os demais critérios pesquisados. Tente novamente mais tarde."
     });
   } catch (error) {
     return res.status(502).json({ error: "Falha ao executar a varredura na API oficial da Shopee. Tente novamente." });
