@@ -104,7 +104,7 @@ function renderProducts(products){
   const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.salesApi==null?"não disponível":("API: "+p.salesApi+" · conferir na Shopee"),"não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.extraCommission??"não disponível","não disponível"];
   values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
   const reviewCell=document.createElement("td");
-  if(p.productLink||url){const reviewButton=document.createElement("button");reviewButton.type="button";reviewButton.className="tab-btn";reviewButton.textContent="Ver comentários";reviewButton.addEventListener("click",()=>startReviewLookup(p.productLink||url));reviewCell.appendChild(reviewButton)}
+  if(p.productLink||url){const reviewButton=document.createElement("button");reviewButton.type="button";reviewButton.className="tab-btn";reviewButton.textContent="Ver avaliações";reviewButton.addEventListener("click",()=>loadInlineReviews(p.productLink||url,reviewBox,reviewButton));reviewCell.appendChild(reviewButton)}
   else reviewCell.textContent="Link indisponível";
   tr.appendChild(reviewCell);
   const reviewRow=document.createElement("tr"),reviewDetail=document.createElement("td");reviewDetail.colSpan=9;
