@@ -22,9 +22,7 @@ async function fetchOffers(appId, secret, keyword, sortType) {
     .update(String(appId) + String(timestamp) + payload + String(secret))
     .digest("hex");
   const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
-
-  let upstream;
-  let result;
+  let upstream, result;
   for (let attempt = 0; attempt < 2; attempt++) {
     upstream = await fetch(ENDPOINT, {
       method: "POST",
@@ -51,60 +49,87 @@ async function fetchOffers(appId, secret, keyword, sortType) {
   return result.data.productOfferV2.nodes || [];
 }
 
-function toDisplayProduct(product, extra = {}) {
-  return {
-    ...product,
-    sales: null,
-    salesApi: product.sales == null ? null : product.sales,
-    salesVerified: false,
-    extraCommission: null,
-    affiliateCount: null,
-    listingCreatedAt: null,
-    ...extra
-  };
-}
-
 function normalizeText(value) {
   return String(value || "").toLowerCase()
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+const ALIASES = {
+  "geladeira": ["geladeira", "refrigerador", "frigobar"],
+  "refrigerador": ["geladeira", "refrigerador"],
+  "tv": ["tv", "smart tv", "televisao", "televisor"],
+  "televisao": ["televisao", "televisor", "tv"],
+  "ar condicionado": ["ar condicionado", "climatizador"],
+  "microondas": ["microondas", "micro onda"],
+  "air fryer": ["air fryer", "fritadeira eletrica"],
+  "fogao": ["fogao", "cooktop"],
+  "maquina de lavar": ["maquina de lavar", "lavadora de roupas"],
+  "freezer": ["freezer", "congelador"],
+  "camera de seguranca": ["camera de seguranca", "camera wifi", "camera ip"],
+  "cantoneira": ["cantoneira", "suporte de canto"],
+  "suporte para prateleira": ["suporte para prateleira", "mao francesa", "suporte de prateleira"]
+};
+
+function searchTerms(keyword) {
+  const normalized = normalizeText(keyword);
+  const aliases = ALIASES[normalized] || [keyword];
+  return [...new Set([keyword, ...aliases])].slice(0, 4);
 }
 
 function matchesRequestedProduct(productName, keyword) {
   const title = normalizeText(productName);
   const query = normalizeText(keyword);
   if (!title || !query) return false;
-
-  const aliases = {
-    "geladeira": ["geladeira", "refrigerador", "frigobar"],
-    "refrigerador": ["geladeira", "refrigerador"],
-    "tv": [" tv ", "smart tv", "televisao", "televisor"],
-    "televisao": ["televisao", "televisor", " tv "],
-    "ar condicionado": ["ar condicionado", "climatizador"],
-    "microondas": ["microondas", "micro onda"],
-    "air fryer": ["air fryer", "fritadeira eletrica"],
-    "fogao": ["fogao", "cooktop"],
-    "maquina de lavar": ["maquina de lavar", "lavadora de roupas"],
-    "freezer": ["freezer", "congelador"]
-  };
-  const terms = aliases[query] || [query];
+  const terms = ALIASES[query] || [keyword];
   return terms.some(term => {
     const normalizedTerm = normalizeText(term);
-    if (normalizedTerm.length <= 2) {
-      return (" " + title + " ").includes(" " + normalizedTerm + " ");
-    }
+    if (normalizedTerm.length <= 2) return (" " + title + " ").includes(" " + normalizedTerm + " ");
     return title.includes(normalizedTerm);
   });
 }
 
-function titleSearchPhrase(name, originalKeyword) {
-  const ignored = new Set(["para", "com", "sem", "kit", "novo", "nova", "original", "promoção", "oferta"]);
-  const words = String(name || "").toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
-    .filter(word => word.length >= 3 && !ignored.has(word));
-  const phrase = words.slice(0, 4).join(" ");
-  return phrase.length >= 5 && phrase.toLowerCase() !== originalKeyword.toLowerCase() ? phrase : "";
+function scoreProducts(products, mode) {
+  const maxSales = Math.max(1, ...products.map(p => Math.max(0, Number(p.sales) || 0)));
+  const maxCommission = Math.max(0.01, ...products.map(p => Math.max(0, Number(p.commissionRate) || 0)));
+  return products.map(p => {
+    const rate = Math.max(0, Number(p.commissionRate) || 0);
+    const rating = Math.max(0, Math.min(5, Number(p.ratingStar) || 0));
+    const discount = Math.max(0, Math.min(100, Number(p.priceDiscountRate) || 0));
+    const sales = Math.max(0, Number(p.sales) || 0);
+    const commissionScore = Math.min(1, rate / maxCommission) * 30;
+    const ratingScore = (rating / 5) * 25;
+    const discountScore = (discount / 100) * 10;
+    const demandScore = Math.log1p(sales) / Math.log1p(maxSales) * 25;
+    const lowSalesScore = maxSales === 0 ? 0 : (1 - Math.log1p(sales) / Math.log1p(maxSales)) * 10;
+    const price = Math.max(0, Number(p.price) || 0);
+    const priceScore = price > 0 ? (price <= 50 ? 10 : price <= 150 ? 8 : price <= 400 ? 6 : 4) : 0;
+    let score = mode === "demanda"
+      ? commissionScore + ratingScore + discountScore + demandScore + priceScore
+      : mode === "pouco_explorados"
+        ? commissionScore + ratingScore + discountScore + lowSalesScore + priceScore
+        : commissionScore + ratingScore + discountScore + (demandScore * 0.55 + lowSalesScore * 0.45) + priceScore;
+    score = Math.round(Math.max(0, Math.min(100, score)));
+    const reasons = [];
+    if (rate > 0) reasons.push("comissão " + (rate * 100).toFixed(1).replace(".", ",") + "%");
+    if (rating >= 4.5) reasons.push("avaliação alta");
+    if (discount >= 15) reasons.push("desconto anunciado");
+    if (sales > 0) reasons.push("sinal de procura na API");
+    if (price > 0 && price <= 150) reasons.push("preço de entrada");
+    return {
+      ...p,
+      salesApi: p.sales == null ? null : p.sales,
+      sales: null,
+      salesVerified: false,
+      extraCommission: null,
+      affiliateCount: null,
+      listingCreatedAt: null,
+      opportunityScore: score,
+      opportunityReasons: reasons,
+      scoreMode: mode,
+      estimatedCommissionValue: price > 0 && rate > 0 ? Number((price * rate).toFixed(2)) : null
+    };
+  }).sort((a, b) => b.opportunityScore - a.opportunityScore);
 }
 
 module.exports = async function handler(req, res) {
@@ -112,76 +137,68 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Método não permitido." });
   }
-
   const appId = process.env.SHOPEE_APP_ID;
   const secret = process.env.SHOPEE_APP_SECRET;
   if (!appId || !secret) {
     return res.status(503).json({ error: "A API ainda não está configurada na hospedagem. Confira as variáveis da Shopee na Vercel." });
   }
-
   const keyword = String((req.body && req.body.keyword) || "").trim();
   if (!keyword || keyword.length > 100) {
     return res.status(400).json({ error: "Escolha um tipo de produto válido (até 100 caracteres)." });
   }
-
   const commissionMin = req.body.commissionMin === null || req.body.commissionMin === ""
     ? null : Number(req.body.commissionMin);
-
+  const mode = ["demanda", "pouco_explorados", "equilibrado"].includes(req.body.mode)
+    ? req.body.mode : "equilibrado";
   try {
-    // 1) Encontra um produto de referência usando a ordenação por quantidade vendida.
-    const bestSellers = (await fetchOffers(appId, secret, keyword, 2))
-      .filter(product => matchesRequestedProduct(product.productName, keyword));
+    const terms = searchTerms(keyword);
+    const results = await Promise.all(terms.map(async term => {
+      const [best, offers] = await Promise.all([
+        fetchOffers(appId, secret, term, 2),
+        fetchOffers(appId, secret, term, 1)
+      ]);
+      return { term, best, offers };
+    }));
+    const allBest = results.flatMap(r => r.best).filter(p => matchesRequestedProduct(p.productName, keyword));
+    const allOffers = results.flatMap(r => r.offers).filter(p => matchesRequestedProduct(p.productName, keyword));
+    const dedupe = list => {
+      const map = new Map();
+      for (const p of list) {
+        const key = String(p.itemId || p.productLink || p.productName);
+        if (!map.has(key)) map.set(key, p);
+      }
+      return [...map.values()];
+    };
+    const bestSellers = dedupe(allBest);
+    const candidates = dedupe(allOffers);
     const reference = [...bestSellers].sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))[0] || null;
-
     if (!reference) {
       return res.status(200).json({
         keyword, referenceProduct: null, products: [],
-        message: "A Shopee não retornou produtos cujo título corresponda a “" + keyword + "”. Nenhum produto de outra categoria será mostrado. Tente outro termo mais específico."
+        message: "A Shopee não retornou produtos cujo título corresponda a “" + keyword + "”. Nenhum produto de outra categoria será mostrado."
       });
     }
-
-    // 2) Procura alternativas relacionadas pela busca original e por palavras do produto campeão.
-    // Mantém a busca presa ao tipo escolhido. Não amplia a pesquisa usando
-    // palavras aleatórias do título do produto de referência.
-    const candidateKeywords = [keyword];
-    const candidateLists = [await fetchOffers(appId, secret, keyword, 1)];
-
-    const byId = new Map();
-    for (const product of candidateLists.flat()) {
-      const id = String(product.itemId || product.productLink || product.productName);
-      if (!byId.has(id)) byId.set(id, product);
-    }
-
     const referenceId = String(reference.itemId || "");
-    let candidates = Array.from(byId.values()).filter(product => {
-      if (referenceId && String(product.itemId) === referenceId) return false;
-      if (!matchesRequestedProduct(product.productName, keyword)) return false;
-      const apiSales = Number(product.sales);
-      if (!Number.isFinite(apiSales) || apiSales < 0 || apiSales > 10) return false;
-      const rate = Number(product.commissionRate);
+    const filtered = candidates.filter(p => {
+      if (referenceId && String(p.itemId) === referenceId) return false;
+      const rate = Number(p.commissionRate);
       if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) return false;
       return true;
     });
-
-    candidates.sort((a, b) =>
-      (Number(a.sales || 0) - Number(b.sales || 0)) ||
-      (Number(b.commissionRate) - Number(a.commissionRate)) ||
-      (Number(b.ratingStar) - Number(a.ratingStar))
-    );
-
+    const ranked = scoreProducts(filtered, mode).slice(0, 20);
     return res.status(200).json({
-      keyword,
-      referenceProduct: toDisplayProduct(reference, { referenceSalesApi: reference.sales == null ? null : reference.sales }),
-      referenceNotice: "Produto de referência escolhido pela ordenação de vendas da API. A contagem ainda precisa ser conferida na página pública da Shopee.",
-      candidateKeywords,
-      products: candidates.slice(0, 10).map(product => toDisplayProduct(product, {
-        opportunityType: Number(product.sales) === 0 ? "Sem vendas segundo a API" : "Baixo volume segundo a API"
-      })),
-      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados"],
-      salesNotice: "Os números de vendas são valores retornados pela API e ainda não foram confirmados como equivalentes ao total exibido na página do anúncio. Confira cada oportunidade na Shopee.",
-      message: candidates.length
-        ? "Produto campeão encontrado. Abaixo estão alternativas relacionadas com até 10 vendas segundo o campo da API."
-        : "Produto de referência encontrado, mas a busca não retornou alternativas relacionadas com até 10 vendas segundo a API. Tente outra pesquisa."
+      keyword, mode, referenceProduct: {
+        ...reference, salesApi: reference.sales == null ? null : reference.sales,
+        sales: null, salesVerified: false
+      },
+      products: ranked,
+      searches: terms,
+      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados", "comissão extra confirmada"],
+      salesNotice: "Vendas da API são apenas um sinal auxiliar e não foram confirmadas como total de vendas exibido no anúncio. Não são usadas como filtro eliminatório.",
+      scoreNotice: "Pontuação comparativa desta busca, não é previsão nem garantia de venda. Não inclui concorrência quando esse dado não está disponível.",
+      message: ranked.length
+        ? "Produtos encontrados e classificados pelos sinais disponíveis. Confira o anúncio e as avaliações antes de divulgar."
+        : "Produto de referência encontrado, mas nenhuma alternativa passou pelos filtros. Reduza a comissão mínima ou tente outro termo."
     });
   } catch (error) {
     return res.status(502).json({
