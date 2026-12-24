@@ -14,14 +14,14 @@
 <main class="main">
 <section class="panel">
 <h2>Buscar anúncios</h2>
-<p class="hint">Digite o nome do produto ou cole o link de um anúncio da Shopee para procurar o mesmo produto em outras lojas.</p>
-<input id="keyword" type="text" maxlength="1000" placeholder="Nome do produto ou link da Shopee">
+<p class="hint">Cole o link de um anúncio da Shopee. O site vai identificar esse produto e procurar anúncios correspondentes em outras lojas.</p>
+<input id="keyword" type="url" maxlength="1000" placeholder="Cole aqui o link do produto na Shopee">
 <button id="search" type="button">Buscar produtos</button>
 </section>
 <section class="panel">
 <h2>Anúncios encontrados</h2>
 <div id="count" class="count">Nenhuma pesquisa realizada.</div>
-<div id="results" class="results"><div class="empty">Digite um produto acima e toque em Buscar produtos.</div></div>
+<div id="results" class="results"><div class="empty">Cole um link acima e toque em Buscar produtos.</div></div>
 <button id="more" class="more" type="button" hidden>Carregar mais anúncios</button>
 <p class="note">Os resultados vêm da API oficial de afiliados da Shopee e podem não incluir todos os anúncios existentes no marketplace. A disponibilidade depende do catálogo liberado pela Shopee para sua conta.</p>
 </section>
@@ -32,7 +32,7 @@ const button=document.getElementById("search");
 const moreButton=document.getElementById("more");
 const results=document.getElementById("results");
 const count=document.getElementById("count");
-let currentKeyword="";
+let currentProductUrl="";
 let currentPage=0;
 let hasNextPage=false;
 let totalShown=0;
@@ -67,7 +67,7 @@ function addProducts(products){
  count.textContent=totalShown+" anúncio(s) do mesmo produto · "+seenShops.size+" loja(s) diferente(s)"+(hasNextPage?" · buscando mais...":" · fim dos resultados disponíveis");
 }
 async function requestPage(page,append){
- const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:currentKeyword,productUrl:/^https?:\\/\\//i.test(currentKeyword)?currentKeyword:"",page})});
+ const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productUrl:currentProductUrl,page})});
  const data=await response.json();
  if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar na Shopee.");
  if(!append){results.innerHTML="";seen.clear();totalShown=0}
@@ -78,9 +78,10 @@ async function requestPage(page,append){
  if(!totalShown){results.innerHTML='<div class="empty">Nenhum anúncio encontrado. Tente outro nome.</div>';count.textContent="0 anúncios encontrados";}
 }
 async function search(){
- const keyword=input.value.trim();
- if(!keyword){input.focus();results.innerHTML='<div class="empty">Digite o produto que deseja pesquisar.</div>';return}
- currentKeyword=keyword;currentPage=0;hasNextPage=false;totalShown=0;seen.clear();seenShops.clear();
+ const productUrl=input.value.trim();
+ if(!productUrl){input.focus();results.innerHTML='<div class="empty">Cole o link do anúncio da Shopee.</div>';return}
+ if(!/^https?:\/\//i.test(productUrl)){input.focus();results.innerHTML='<div class="empty">Cole um link completo da Shopee.</div>';return}
+ currentProductUrl=productUrl;currentPage=0;hasNextPage=false;totalShown=0;seen.clear();seenShops.clear();
  button.disabled=true;moreButton.hidden=true;button.textContent="Pesquisando...";
  count.textContent="Buscando anúncios...";
  results.innerHTML='<div class="empty">Consultando a Shopee...</div>';
@@ -99,7 +100,7 @@ async function search(){
  finally{button.disabled=false;button.textContent="Buscar produtos"}
 }
 async function loadMore(){
- if(!hasNextPage||!currentKeyword)return;
+ if(!hasNextPage||!currentProductUrl)return;
  moreButton.disabled=true;moreButton.textContent="Carregando...";
  try{await requestPage(currentPage+1,true)}
  catch(error){const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message)}
