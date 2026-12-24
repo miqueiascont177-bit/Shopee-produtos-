@@ -4,71 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ee4d2d">
-<title>Pesquisa de Produtos Shopee</title>
+<title>Garimpo Shopee | Busca de anúncios</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#242832;font-family:Arial,Helvetica,sans-serif}.top{background:#ee4d2d;color:#fff;padding:24px 18px;text-align:center}.top h1{margin:0;font-size:25px}.top p{margin:7px 0 0;font-size:14px}.main{max-width:760px;margin:24px auto;padding:0 14px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:13px;padding:18px;margin-bottom:16px}.panel h2{font-size:19px;margin:0 0 8px}.hint{font-size:13px;color:#6b7280;line-height:1.5;margin:0 0 14px}input{width:100%;height:48px;border:1px solid #d1d5db;border-radius:9px;padding:0 13px;font-size:16px}button{width:100%;height:48px;margin-top:11px;border:0;border-radius:9px;background:#ee4d2d;color:#fff;font-weight:700;font-size:16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.results{display:grid;gap:12px}.product{display:flex;gap:13px;align-items:center;border:1px solid #e5e7eb;border-radius:11px;padding:12px}.product img{width:92px;height:92px;object-fit:contain;border:1px solid #eee;border-radius:8px;flex:none}.info{min-width:0}.name{font-size:14px;font-weight:700;line-height:1.4;margin-bottom:7px}.meta{font-size:13px;color:#525866;line-height:1.6}.link{display:inline-block;margin-top:7px;background:#ee4d2d;color:#fff;text-decoration:none;padding:8px 11px;border-radius:7px;font-size:12px;font-weight:700}.empty{padding:24px 10px;text-align:center;color:#6b7280;font-size:14px}.rank{color:#ee4d2d;font-weight:700;margin-bottom:5px;font-size:12px}@media(max-width:480px){.product{align-items:flex-start}.product img{width:76px;height:76px}.top h1{font-size:22px}}
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#242832;font-family:Arial,Helvetica,sans-serif}.top{background:#ee4d2d;color:#fff;padding:24px 18px;text-align:center}.top h1{margin:0;font-size:25px}.top p{margin:7px 0 0;font-size:14px}.main{max-width:820px;margin:24px auto;padding:0 14px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:13px;padding:18px;margin-bottom:16px}.panel h2{font-size:19px;margin:0 0 8px}.hint{font-size:13px;color:#6b7280;line-height:1.5;margin:0 0 14px}input{width:100%;height:48px;border:1px solid #d1d5db;border-radius:9px;padding:0 13px;font-size:16px}button{width:100%;height:48px;margin-top:11px;border:0;border-radius:9px;background:#ee4d2d;color:#fff;font-weight:700;font-size:16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.results{display:grid;gap:12px}.product{display:flex;gap:13px;align-items:center;border:1px solid #e5e7eb;border-radius:11px;padding:12px}.product img{width:96px;height:96px;object-fit:contain;border:1px solid #eee;border-radius:8px;flex:none}.info{min-width:0;flex:1}.name{font-size:14px;font-weight:700;line-height:1.4;margin-bottom:6px}.meta{font-size:13px;color:#525866;line-height:1.6;overflow-wrap:anywhere}.link{display:inline-block;margin-top:8px;background:#ee4d2d;color:#fff;text-decoration:none;padding:8px 11px;border-radius:7px;font-size:12px;font-weight:700}.empty{padding:24px 10px;text-align:center;color:#6b7280;font-size:14px}.count{font-size:14px;font-weight:700;margin:4px 0 13px}.note{font-size:12px;color:#777;line-height:1.5;margin-top:12px}.more{background:#333;margin-top:14px}@media(max-width:480px){.product{align-items:flex-start}.product img{width:76px;height:76px}.top h1{font-size:22px}}
 </style>
 </head>
 <body>
-<header class="top"><h1>GARIMPO SHOPEE</h1><p>Encontre os 3 produtos mais vendidos da sua pesquisa.</p></header>
+<header class="top"><h1>GARIMPO SHOPEE</h1><p>Pesquise anúncios de produtos em diferentes lojas.</p></header>
 <main class="main">
 <section class="panel">
-<h2>Pesquisar produtos</h2>
-<p class="hint">Digite o nome do produto. A pesquisa mostra somente os 3 resultados com maior número de vendas.</p>
-<input id="keyword" type="text" maxlength="100" placeholder="Ex.: Smart TV, air fryer, ventilador">
+<h2>Buscar anúncios</h2>
+<p class="hint">Digite apenas o nome do produto. A busca não filtra por quantidade de vendas.</p>
+<input id="keyword" type="text" maxlength="100" placeholder="Ex.: cantoneira, Smart TV, air fryer">
 <button id="search" type="button">Buscar produtos</button>
 </section>
 <section class="panel">
-<h2>3 produtos mais vendidos</h2>
+<h2>Anúncios encontrados</h2>
+<div id="count" class="count">Nenhuma pesquisa realizada.</div>
 <div id="results" class="results"><div class="empty">Digite um produto acima e toque em Buscar produtos.</div></div>
+<button id="more" class="more" type="button" hidden>Carregar mais anúncios</button>
+<p class="note">Os resultados vêm da API oficial de afiliados da Shopee e podem não incluir todos os anúncios existentes no marketplace. A disponibilidade depende do catálogo liberado pela Shopee para sua conta.</p>
 </section>
 </main>
 <script>
 const input=document.getElementById("keyword");
 const button=document.getElementById("search");
+const moreButton=document.getElementById("more");
 const results=document.getElementById("results");
+const count=document.getElementById("count");
+let currentKeyword="";
+let currentPage=0;
+let hasNextPage=false;
+let totalShown=0;
+const seen=new Set();
 
 function money(value){
  if(value==null||!Number.isFinite(Number(value)))return "Preço não informado";
- const n=Number(value);
- return "R$ "+n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+ return "R$ "+Number(value).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
-function dateLabel(value){
- if(!value)return "";
- const d=new Date(Number(value)*1000);
- return Number.isNaN(d.getTime())?"":"Oferta desde "+d.toLocaleDateString("pt-BR");
-}
-function showProducts(products){
- results.innerHTML="";
- if(!products.length){results.innerHTML='<div class="empty">Nenhum produto encontrado. Tente outro nome.</div>';return}
- products.forEach((p,index)=>{
+function productKey(p){return String(p.shopId||"sem-loja")+":"+String(p.itemId||p.productLink||p.productName)}
+function addProducts(products){
+ let added=0;
+ products.forEach(p=>{
+  const key=productKey(p);
+  if(seen.has(key))return;
+  seen.add(key);added++;
   const card=document.createElement("article");card.className="product";
-  if(p.imageUrl){const img=document.createElement("img");img.src=p.imageUrl;img.alt=p.productName||"Produto";img.loading="lazy";img.onerror=()=>img.remove();card.appendChild(img)}
+  if(p.imageUrl){
+   const img=document.createElement("img");img.src=p.imageUrl;img.alt=p.productName||"Produto";img.loading="lazy";img.onerror=()=>img.remove();card.appendChild(img);
+  }
   const info=document.createElement("div");info.className="info";
-  const rank=document.createElement("div");rank.className="rank";rank.textContent=(index+1)+"º MAIS VENDIDO";info.appendChild(rank);
   const name=document.createElement("div");name.className="name";name.textContent=p.productName||"Produto";info.appendChild(name);
-  const meta=document.createElement("div");meta.className="meta";meta.textContent="Vendas informadas pela Shopee: "+(p.sales||0).toLocaleString("pt-BR")+" · "+money(p.price);info.appendChild(meta);
-  const date=dateLabel(p.periodStartTime);if(date){const small=document.createElement("div");small.className="meta";small.textContent=date;info.appendChild(small)}
-  const url=p.offerLink||p.productLink;if(url){const a=document.createElement("a");a.className="link";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ver na Shopee";info.appendChild(a)}
+  const seller=document.createElement("div");seller.className="meta";seller.textContent="Loja: "+(p.shopName||"Nome não informado pela Shopee");info.appendChild(seller);
+  const price=document.createElement("div");price.className="meta";price.textContent=money(p.price);info.appendChild(price);
+  const url=p.offerLink||p.productLink;
+  if(url){const a=document.createElement("a");a.className="link";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ver anúncio na Shopee";info.appendChild(a)}
   card.appendChild(info);results.appendChild(card);
  });
+ totalShown+=added;
+ count.textContent=totalShown+" anúncio(s) exibido(s)"+(hasNextPage?" · há mais resultados":" · fim dos resultados disponíveis");
+}
+async function requestPage(page,append){
+ const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:currentKeyword,page})});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar na Shopee.");
+ if(!append){results.innerHTML="";seen.clear();totalShown=0}
+ hasNextPage=Boolean(data.hasNextPage);
+ addProducts(data.products||[]);
+ currentPage=page;
+ moreButton.hidden=!hasNextPage;
+ if(!totalShown){results.innerHTML='<div class="empty">Nenhum anúncio encontrado. Tente outro nome.</div>';count.textContent="0 anúncios encontrados";}
 }
 async function search(){
  const keyword=input.value.trim();
  if(!keyword){input.focus();results.innerHTML='<div class="empty">Digite o produto que deseja pesquisar.</div>';return}
- button.disabled=true;button.textContent="Pesquisando...";
- results.innerHTML='<div class="empty">Buscando os produtos mais vendidos...</div>';
- try{
-  const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar na Shopee.");
-  showProducts(data.products||[]);
- }catch(error){
-  results.innerHTML="";
-  const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message);
- }finally{button.disabled=false;button.textContent="Buscar produtos"}
+ currentKeyword=keyword;currentPage=0;hasNextPage=false;totalShown=0;seen.clear();
+ button.disabled=true;moreButton.hidden=true;button.textContent="Pesquisando...";
+ count.textContent="Buscando anúncios...";
+ results.innerHTML='<div class="empty">Consultando a Shopee...</div>';
+ try{await requestPage(1,false)}
+ catch(error){results.innerHTML="";const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message);count.textContent="Não foi possível concluir a pesquisa."}
+ finally{button.disabled=false;button.textContent="Buscar produtos"}
+}
+async function loadMore(){
+ if(!hasNextPage||!currentKeyword)return;
+ moreButton.disabled=true;moreButton.textContent="Carregando...";
+ try{await requestPage(currentPage+1,true)}
+ catch(error){const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message)}
+ finally{moreButton.disabled=false;moreButton.textContent="Carregar mais anúncios"}
 }
 button.addEventListener("click",search);
+moreButton.addEventListener("click",loadMore);
 input.addEventListener("keydown",event=>{if(event.key==="Enter")search()});
 </script>
 </body>
