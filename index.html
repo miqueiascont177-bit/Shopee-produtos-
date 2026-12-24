@@ -151,15 +151,23 @@ async function loadInlineReviews(url,target,button){
 }
 const apiStatus=document.getElementById("apiStatus");
 fetch("/api/status").then(r=>r.json()).then(data=>{
- if(data.configured){
-  apiStatus.textContent="Credenciais encontradas — API pronta para teste";
+ const shopee=data.shopeeConfigured??data.configured;
+ const apify=data.reviewsConfigured;
+ if(shopee&&apify){
+  apiStatus.textContent="Shopee configurada · Apify configurado para avaliações";
   apiStatus.className="pill";
+ }else if(shopee&&!apify){
+  apiStatus.textContent="Shopee configurada · falta APIFY_API_TOKEN para avaliações";
+  apiStatus.className="pill warn";
+ }else if(!shopee&&apify){
+  apiStatus.textContent="Apify configurado · faltam credenciais da Shopee";
+  apiStatus.className="pill warn";
  }else{
-  apiStatus.textContent="Credenciais não encontradas no ambiente Production";
+  apiStatus.textContent="Faltam credenciais da Shopee e APIFY_API_TOKEN";
   apiStatus.className="pill warn";
  }
 }).catch(()=>{
- apiStatus.textContent="Não foi possível verificar a configuração da API";
+ apiStatus.textContent="Não foi possível verificar a configuração das APIs";
  apiStatus.className="pill warn";
 });
 const categoryEl=document.getElementById("category"),otherWrap=document.getElementById("otherWrap");
