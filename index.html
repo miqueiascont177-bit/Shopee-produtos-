@@ -24,11 +24,12 @@
 <div class="field" id="otherWrap" style="display:none"><label for="otherCategory">Qual tipo de produto?</label><input id="otherCategory" placeholder="Digite a categoria desejada"></div>
 </div>
 <div style="height:15px"></div>
-<label style="font-weight:700;font-size:12px;display:block;margin-bottom:8px">Quantidade de vendas</label>
+<label style="font-weight:700;font-size:12px;display:block;margin-bottom:8px">Quantidade de vendas — filtro suspenso</label>
+<p class="muted">A contagem retornada pela API não foi validada contra o total exibido no anúncio. Por segurança, este filtro está temporariamente desativado.</p>
 <div class="sales">
-<div class="field"><label for="salesMin">Mínimo</label><input id="salesMin" type="number" value="1" min="1"></div>
+<div class="field"><label for="salesMin">Mínimo</label><input id="salesMin" type="number" value="1" min="1" disabled></div>
 <div class="middle"><b>6</b><span>Referência intermediária</span></div>
-<div class="field"><label for="salesMax">Máximo</label><input id="salesMax" type="number" value="10" min="1"></div>
+<div class="field"><label for="salesMax">Máximo</label><input id="salesMax" type="number" value="10" min="1" disabled></div>
 </div>
 <div style="height:14px"></div>
 <div class="grid">
@@ -46,7 +47,7 @@
 </div>
 <button class="btn" id="autoScan">Fazer peneira automática — Eletrônicos + Móveis</button>
 <button class="btn secondary" id="search" disabled>Busca manual por categoria</button>
-<p class="muted">A peneira automática consulta termos de eletrônicos e móveis, junta os resultados, remove duplicados e prioriza comissão alta, boa avaliação e 1 a 10 vendas. O App Secret fica somente na Vercel.</p>
+<p class="muted">A peneira automática consulta termos de eletrônicos e móveis, junta os resultados, remove duplicados e prioriza comissão alta e boa avaliação. A quantidade de vendas não é usada como filtro até ser validada. O App Secret fica somente na Vercel.</p>
 </section>
 <section class="card">
 <div class="api"><div><h2 class="heading" style="margin-bottom:5px">Conexão com a Shopee</h2><div class="muted">Consulta manual por categoria. Nenhuma busca será executada em segundo plano.</div></div><a href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">Central de Afiliados ↗</a></div>
@@ -54,9 +55,9 @@
 </section>
 <section class="card">
 <h2 class="heading">Produtos encontrados</h2>
-<p class="sub">A API retorna até 20 ofertas por consulta; a peneira filtra e mostra no máximo 10 produtos com 1 a 10 vendas.</p>
-<div class="results"><table><thead><tr><th>Produto / abrir na Shopee</th><th>Preço</th><th>Vendas</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Toque em “Fazer peneira automática” para consultar os dois segmentos de uma vez. A busca depende da configuração da API oficial na hospedagem.</div></div>
-<p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará a categoria escolhida, vendas de 1 a 10 e retornará no máximo 10 produtos.</p>
+<p class="sub">A API retorna até 20 ofertas por consulta. A quantidade de vendas exibida pela API não foi validada como total do anúncio; confira diretamente na Shopee.</p>
+<div class="results"><table><thead><tr><th>Produto / abrir na Shopee</th><th>Preço</th><th>Vendas (API, não confirmadas)</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Toque em “Fazer peneira automática” para consultar os dois segmentos de uma vez. A busca depende da configuração da API oficial na hospedagem.</div></div>
+<p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará a categoria escolhida e os dados de comissão disponíveis. Vendas totais do anúncio não serão presumidas.</p>
 </section>
 </main>
 <script>
@@ -80,7 +81,7 @@ function renderProducts(products){
   title.className="product-title";title.textContent=p.productName||"Produto sem nome";
   if(url){title.href=url;title.target="_blank";title.rel="noopener noreferrer";title.title="Abrir este produto na Shopee";}
   wrap.appendChild(title);productCell.appendChild(wrap);tr.appendChild(productCell);
-  const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.sales??"não disponível","não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.extraCommission??"não disponível","não disponível"];
+  const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.salesApi==null?"não disponível":("API: "+p.salesApi+" · conferir na Shopee"),"não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.extraCommission??"não disponível","não disponível"];
   values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
   const link=document.createElement("td");
   if(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="open-link";a.textContent="Ver produto na Shopee ↗";link.appendChild(a)}
@@ -118,7 +119,7 @@ searchButton.addEventListener("click",async()=>{
  rows.innerHTML="";empty.style.display="block";empty.textContent="Consultando a API oficial da Shopee...";
  try{
   const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-   keyword:category,salesMin:min,salesMax:max,
+   keyword:category,
    commissionMin:document.getElementById("commission").value||null,
    affiliateMax:document.getElementById("affiliates").value||null,
    listingDays:document.getElementById("age").value||null
