@@ -29,3 +29,11 @@ A varredura automática usa seis termos predefinidos e consulta até 20 ofertas 
 
 ## Validação da quantidade de vendas
 Foi identificado um caso em que o campo `sales` retornado pela API indicava 3, enquanto a página do anúncio mostrava 190. Até que a Shopee confirme a semântica desse campo ou seja possível validar uma fonte equivalente, o Garimpo não apresenta o valor como venda confirmada. A nova busca usa o campo apenas para ordenar o produto de referência e separar candidatos de até 10 vendas segundo a API, sempre identificando a contagem como não confirmada. Isso não garante que a página pública mostre o mesmo total.
+
+## Aba de avaliações recentes
+- A aba **Avaliações recentes** consulta comentários públicos de um anúncio Shopee Brasil e mostra texto, nota, nome mascarado e data, do mais novo para o mais antigo.
+- Também há um botão **Ver comentários** em cada produto listado; ele abre a aba e inicia a consulta daquele anúncio.
+- A consulta usa o serviço externo não oficial Apify Actor `scraplify/shopee-reviews-scraper`, pois a API oficial de afiliados não oferece uma operação pública para ler comentários de produtos.
+- Para habilitar, crie uma conta Apify, gere um API token e cadastre `APIFY_API_TOKEN` em **Vercel → Settings → Environment Variables** no escopo Production. Depois faça um novo deploy. Não compartilhe o token no chat nem o coloque no HTML/GitHub.
+- Cada consulta solicita no máximo 20 avaliações por produto. O serviço cobra por resultados: a página do ator informa US$ 0,99 por 1.000 resultados em planos pagos; no plano gratuito, US$ 20 por 1.000 resultados, com crédito mensal indicado pelo fornecedor, além de eventual uso de plataforma. Confira os preços atuais antes de usar.
+- As avaliações são dados públicos coletados por um terceiro, não uma API oficial da Shopee. A Shopee pode limitar o histórico acessível, bloquear consultas ou mudar o formato da página. A data da avaliação é um sinal de atividade recente, não uma prova exata de vendas: nem toda compra gera comentário.
