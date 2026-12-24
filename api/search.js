@@ -16,14 +16,15 @@ function buildQuery(keyword, sortType, limit = 20) {
 }
 
 async function fetchOffers(appId, secret, keyword, sortType) {
-  const timestamp = Math.floor(Date.now() / 1000);
-  const payload = JSON.stringify({ query: buildQuery(keyword, sortType, 20) });
-  const signature = crypto.createHash("sha256")
-    .update(String(appId) + String(timestamp) + payload + String(secret))
-    .digest("hex");
-  const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
   let upstream, result;
   for (let attempt = 0; attempt < 2; attempt++) {
+    // A tentativa precisa de timestamp, assinatura e payload novos.
+    const timestamp = Math.floor(Date.now() / 1000);
+    const payload = JSON.stringify({ query: buildQuery(keyword, sortType, 20) });
+    const signature = crypto.createHash("sha256")
+      .update(String(appId) + String(timestamp) + payload + String(secret))
+      .digest("hex");
+    const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
     upstream = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: authorization },
@@ -33,7 +34,7 @@ async function fetchOffers(appId, secret, keyword, sortType) {
     const first = result.errors && result.errors[0];
     const code = first && first.extensions && first.extensions.code;
     if (String(code) === "10000" && attempt === 0) {
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise(resolve => setTimeout(resolve, 900));
       continue;
     }
     break;
@@ -223,10 +224,13 @@ module.exports = async function handler(req, res) {
     const terms = searchTerms(keyword);
     const results = [];
     for (const term of terms) {
-      const sortTypes = [1, 2, 5];
-      const batches = await Promise.all(sortTypes.map(sortType => fetchOffers(appId, secret, term, sortType)));
-      results.push(...batches.map((items, index) => ({ term, sortType: sortTypes[index], items })));
-      if (term !== terms[terms.length - 1]) await new Promise(resolve => setTimeout(resolve, 300));
+      // Consultas sequenciais reduzem picos de chamadas e evitam limite da API.
+      const sortTypes = [1, 2];
+      for (const sortType of sortTypes) {
+        const items = await fetchOffers(appId, secret, term, sortType);
+        results.push({ term, sortType, items });
+      }
+      if (term !== terms[terms.length - 1]) await new Promise(resolve => setTimeout(resolve, 500));
     }
 
     const allCandidates = results.flatMap(batch => batch.items.map(p => ({ ...p, searchKeyword: keyword })));
