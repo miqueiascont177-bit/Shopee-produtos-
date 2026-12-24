@@ -111,7 +111,9 @@ function scoreProducts(products, mode) {
         : commissionScore + ratingScore + discountScore + (demandScore * 0.55 + lowSalesScore * 0.45) + priceScore;
     score = Math.round(Math.max(0, Math.min(100, score)));
     const reasons = [];
-    if (rate > 0) reasons.push("comissão " + (rate * 100).toFixed(1).replace(".", ",") + "%");\n    if (p.commission != null) reasons.push("comissão estimada informada pela API");
+    if (rate > 0) reasons.push("comissão total " + (rate * 100).toFixed(1).replace(".", ",") + "%");
+    if (Number(p.sellerCommissionRate) > 0) reasons.push("componente do vendedor " + (Number(p.sellerCommissionRate) * 100).toFixed(1).replace(".", ",") + "%");
+    if (p.commission != null) reasons.push("comissão estimada informada pela API");
     if (rating >= 4.5) reasons.push("avaliação alta");
     if (discount >= 15) reasons.push("desconto anunciado");
     if (sales > 0) reasons.push("sinal de procura na API");
