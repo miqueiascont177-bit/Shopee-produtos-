@@ -126,10 +126,21 @@ async function loadReviewActivity(products, targets){
    pieces.push(activity.newestReviewAt?"Mais recente: "+formatReviewDate(activity.newestReviewAt):"Data não disponível");
    if(activity.reviewsFound!=null)pieces.push(activity.reviewsFound+" avaliações lidas");
    if(activity.averageRating!=null)pieces.push("Média "+Number(activity.averageRating).toFixed(1)+" ★");
+   const reviewDate=activity.newestReviewAt?new Date(activity.newestReviewAt):null;
+   const isRecent=reviewDate&&!Number.isNaN(reviewDate.getTime())&&(Date.now()-reviewDate.getTime())<=30*24*60*60*1000;
+   pieces[0]=activity.newestReviewAt?(isRecent?"Avaliação recente: ":"Última avaliação: ")+formatReviewDate(activity.newestReviewAt):"Data não disponível";
    target.textContent=pieces.join(" · ");
+   target.dataset.reviewDate=reviewDate&&!Number.isNaN(reviewDate.getTime())?String(reviewDate.getTime()):"0";
    target.title="Sinal de atividade baseado nas avaliações públicas encontradas. Não é uma contagem de vendas.";
    target.classList.add("review-activity-found");
   });
+  const tbody=document.getElementById("rows");
+  const productRows=Array.from(tbody.querySelectorAll("tr")).sort((a,b)=>{
+   const da=Number(a.querySelector(".review-activity")?.dataset.reviewDate||0);
+   const db=Number(b.querySelector(".review-activity")?.dataset.reviewDate||0);
+   return db-da;
+  });
+  productRows.forEach(row=>tbody.appendChild(row));
  }catch(error){
   targets.forEach(el=>{if(el)el.textContent="Avaliações indisponíveis";if(el)el.title=error.message});
  }
