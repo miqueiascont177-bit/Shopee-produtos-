@@ -64,10 +64,10 @@ function addProducts(products){
  });
  totalShown+=added;
  (products||[]).forEach(p=>{if(p.shopId!=null)seenShops.add(String(p.shopId));else if(p.shopName)seenShops.add(String(p.shopName).toLowerCase())});
- count.textContent=totalShown+" anúncio(s) encontrado(s) · "+seenShops.size+" loja(s) diferente(s)"+(hasNextPage?" · buscando mais...":" · fim dos resultados disponíveis");
+ count.textContent=totalShown+" anúncio(s) do mesmo produto · "+seenShops.size+" loja(s) diferente(s)"+(hasNextPage?" · buscando mais...":" · fim dos resultados disponíveis");
 }
 async function requestPage(page,append){
- const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:currentKeyword,page})});
+ const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:currentKeyword,productUrl:/^https?:\\/\\//i.test(currentKeyword)?currentKeyword:"",page})});
  const data=await response.json();
  if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar na Shopee.");
  if(!append){results.innerHTML="";seen.clear();totalShown=0}
@@ -89,7 +89,7 @@ async function search(){
   do{
    await requestPage(page,page>1);
    if(hasNextPage){
-    count.textContent=totalShown+" anúncio(s) encontrado(s) · "+seenShops.size+" loja(s) diferente(s) · buscando página "+(page+1)+"...";
+    count.textContent=totalShown+" anúncio(s) do mesmo produto · "+seenShops.size+" loja(s) diferente(s) · buscando página "+(page+1)+"...";
     page++;
     await new Promise(resolve=>setTimeout(resolve,250));
    }
