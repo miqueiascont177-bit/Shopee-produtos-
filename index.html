@@ -230,8 +230,8 @@ const searchButton=document.getElementById("search");
 searchButton.disabled=false;searchButton.textContent="Buscar campeão e semelhantes";
 searchButton.addEventListener("click",async()=>{
  const category=categoryEl.value==="Outros"?document.getElementById("otherCategory").value.trim():categoryEl.value;
- const selectedType=category==="Eletrodomésticos"?subtypeEl.value:category;
- const keyword=category==="Eletrodomésticos"?selectedType:category;
+ const selectedType=category==="Outros"?category:subtypeEl.value;
+ const keyword=selectedType;
  if(!keyword){alert("Escolha o tipo de produto.");return}
  searchButton.disabled=true;searchButton.textContent="Buscando na Shopee...";
  const rows=document.getElementById("rows"),empty=document.getElementById("empty");
