@@ -39,10 +39,7 @@
 </section>
 </main>
 <script>
-const ids=["category","otherCategory","salesMin","salesMax","age","commission","affiliates","bonus","fewAffiliates","recent","mode"];
-function saveFilters(){const data={};ids.forEach(id=>{const e=document.getElementById(id);data[id]=e.type==="checkbox"?e.checked:e.value});try{localStorage.setItem("garimpoShopeeFilters",JSON.stringify(data));}catch{}}
-function loadFilters(){try{const d=JSON.parse(localStorage.getItem("garimpoShopeeFilters")||"{}");ids.forEach(id=>{if(d[id]!==undefined){const e=document.getElementById(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id]}})}catch{}}
-loadFilters();
+
 
 function renderReference(product){
  const box=document.getElementById("referenceProduct");
@@ -184,8 +181,8 @@ searchButton.addEventListener("click",async()=>{
  try{
   const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    keyword,
-   mode:document.getElementById("mode").value,
-   commissionMin:document.getElementById("commission").value||null
+   mode:"equilibrado",
+   commissionMin:null
   })});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Não foi possível consultar a Shopee.");
@@ -199,8 +196,7 @@ searchButton.addEventListener("click",async()=>{
  finally{searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee"}
 });
 
-const autoScanButton=document.getElementById("autoScan");
-autoScanButton.addEventListener("click",()=>{searchButton.click()});
+
 
 </script>
 </body></html>
