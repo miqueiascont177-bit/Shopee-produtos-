@@ -1,11 +1,9 @@
 const crypto = require("crypto");
-
 const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 
-function buildQuery(keyword, page, limit) {
-  const safeKeyword = JSON.stringify(keyword);
+function buildQuery(keyword, sortType, limit = 20) {
   return `{
-    productOfferV2(keyword: ${safeKeyword}, sortType: 5, page: ${page}, limit: ${limit}) {
+    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: 1, limit: ${limit}) {
       nodes {
         itemId commissionRate appExistRate appNewRate webExistRate webNewRate
         commission price sales imageUrl productName shopName productLink offerLink
@@ -17,6 +15,65 @@ function buildQuery(keyword, page, limit) {
   }`;
 }
 
+async function fetchOffers(appId, secret, keyword, sortType) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const payload = JSON.stringify({ query: buildQuery(keyword, sortType, 20) });
+  const signature = crypto.createHash("sha256")
+    .update(String(appId) + String(timestamp) + payload + String(secret))
+    .digest("hex");
+  const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
+
+  let upstream;
+  let result;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    upstream = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: authorization },
+      body: payload
+    });
+    result = await upstream.json();
+    const first = result.errors && result.errors[0];
+    const code = first && first.extensions && first.extensions.code;
+    if (String(code) === "10000" && attempt === 0) {
+      await new Promise(resolve => setTimeout(resolve, 700));
+      continue;
+    }
+    break;
+  }
+  if (!upstream.ok || result.errors || !result.data || !result.data.productOfferV2) {
+    const first = result.errors && result.errors[0];
+    const ext = first && first.extensions;
+    const error = new Error((ext && ext.message) || (first && first.message) || "A Shopee não retornou ofertas válidas.");
+    error.code = ext && ext.code;
+    error.status = upstream.status;
+    throw error;
+  }
+  return result.data.productOfferV2.nodes || [];
+}
+
+function toDisplayProduct(product, extra = {}) {
+  return {
+    ...product,
+    sales: null,
+    salesApi: product.sales == null ? null : product.sales,
+    salesVerified: false,
+    extraCommission: null,
+    affiliateCount: null,
+    listingCreatedAt: null,
+    ...extra
+  };
+}
+
+function titleSearchPhrase(name, originalKeyword) {
+  const ignored = new Set(["para", "com", "sem", "kit", "novo", "nova", "original", "promoção", "oferta"]);
+  const words = String(name || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter(word => word.length >= 3 && !ignored.has(word));
+  const phrase = words.slice(0, 4).join(" ");
+  return phrase.length >= 5 && phrase.toLowerCase() !== originalKeyword.toLowerCase() ? phrase : "";
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -26,99 +83,80 @@ module.exports = async function handler(req, res) {
   const appId = process.env.SHOPEE_APP_ID;
   const secret = process.env.SHOPEE_APP_SECRET;
   if (!appId || !secret) {
-    return res.status(503).json({
-      error: "A API ainda não está configurada na hospedagem. Cadastre SHOPEE_APP_ID e SHOPEE_APP_SECRET nas variáveis de ambiente da Vercel."
-    });
+    return res.status(503).json({ error: "A API ainda não está configurada na hospedagem. Confira as variáveis da Shopee na Vercel." });
   }
 
   const keyword = String((req.body && req.body.keyword) || "").trim();
   if (!keyword || keyword.length > 100) {
-    return res.status(400).json({ error: "Digite um tipo de produto válido (até 100 caracteres)." });
+    return res.status(400).json({ error: "Escolha um tipo de produto válido (até 100 caracteres)." });
   }
 
-  // productOfferV2.sales não foi validado como total de vendas do anúncio.
-  // Não usar esse campo para filtrar nem apresentá-lo como venda confirmada.
   const commissionMin = req.body.commissionMin === null || req.body.commissionMin === ""
     ? null : Number(req.body.commissionMin);
-  const affiliateMax = req.body.affiliateMax === null || req.body.affiliateMax === ""
-    ? null : Number(req.body.affiliateMax);
-
-  const timestamp = Math.floor(Date.now() / 1000);
-  const payload = JSON.stringify({ query: buildQuery(keyword, 1, 20) });
-  const factor = String(appId) + String(timestamp) + payload + String(secret);
-  const signature = crypto.createHash("sha256").update(factor).digest("hex");
-  const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
 
   try {
-    let upstream;
-    let result;
-    // Erro 10000 é um erro interno da Shopee; repetir uma vez pode resolver falhas transitórias.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      upstream = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": authorization
-        },
-        body: payload
-      });
-      result = await upstream.json();
+    // 1) Encontra um produto de referência usando a ordenação por quantidade vendida.
+    const bestSellers = await fetchOffers(appId, secret, keyword, 2);
+    const reference = [...bestSellers].sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))[0] || null;
 
-      const firstError = result.errors && result.errors[0];
-      const errorCode = firstError && firstError.extensions && firstError.extensions.code;
-      if (String(errorCode) === "10000" && attempt === 0) {
-        await new Promise(resolve => setTimeout(resolve, 700));
-        continue;
-      }
-      break;
-    }
-
-    if (!upstream.ok || result.errors || !result.data || !result.data.productOfferV2) {
-      const firstError = result.errors && result.errors[0];
-      const extensions = firstError && firstError.extensions;
-      const detail = (extensions && extensions.message) || (firstError && firstError.message);
-      const errorCode = extensions && extensions.code;
-      return res.status(upstream.status >= 400 ? upstream.status : 502).json({
-        error: detail || (String(errorCode) === "10000"
-          ? "A Shopee retornou erro interno (10000) mesmo após uma nova tentativa. Tente novamente mais tarde."
-          : "A Shopee não retornou uma resposta válida. Confira a mensagem técnica abaixo."),
-        shopeeCode: errorCode == null ? null : errorCode,
-        httpStatus: upstream.status
+    if (!reference) {
+      return res.status(200).json({
+        keyword, referenceProduct: null, products: [],
+        message: "A Shopee não retornou um produto de referência para essa pesquisa. Tente outro tipo de produto."
       });
     }
 
-    let products = result.data.productOfferV2.nodes || [];
-    products = products.filter(p => {
-      const rate = Number(p.commissionRate);
+    // 2) Procura alternativas relacionadas pela busca original e por palavras do produto campeão.
+    const candidateKeywords = [keyword];
+    const phrase = titleSearchPhrase(reference.productName, keyword);
+    if (phrase) candidateKeywords.push(phrase);
+
+    const candidateLists = [];
+    for (const candidateKeyword of candidateKeywords) {
+      candidateLists.push(await fetchOffers(appId, secret, candidateKeyword, 1));
+    }
+
+    const byId = new Map();
+    for (const product of candidateLists.flat()) {
+      const id = String(product.itemId || product.productLink || product.productName);
+      if (!byId.has(id)) byId.set(id, product);
+    }
+
+    const referenceId = String(reference.itemId || "");
+    let candidates = Array.from(byId.values()).filter(product => {
+      if (referenceId && String(product.itemId) === referenceId) return false;
+      const apiSales = Number(product.sales);
+      if (!Number.isFinite(apiSales) || apiSales < 0 || apiSales > 10) return false;
+      const rate = Number(product.commissionRate);
       if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) return false;
-      // Vendas do anúncio, afiliados e data de publicação não foram validados.
       return true;
     });
 
-    products.sort((a, b) =>
+    candidates.sort((a, b) =>
+      (Number(a.sales || 0) - Number(b.sales || 0)) ||
       (Number(b.commissionRate) - Number(a.commissionRate)) ||
       (Number(b.ratingStar) - Number(a.ratingStar))
     );
 
     return res.status(200).json({
       keyword,
-      received: (result.data.productOfferV2.nodes || []).length,
-      products: products.slice(0, 10).map(p => ({
-        ...p,
-        sales: null,
-        salesApi: p.sales == null ? null : p.sales,
-        salesVerified: false,
-        extraCommission: null,
-        affiliateCount: null,
-        listingCreatedAt: null
+      referenceProduct: toDisplayProduct(reference, { referenceSalesApi: reference.sales == null ? null : reference.sales }),
+      referenceNotice: "Produto de referência escolhido pela ordenação de vendas da API. A contagem ainda precisa ser conferida na página pública da Shopee.",
+      candidateKeywords,
+      products: candidates.slice(0, 10).map(product => toDisplayProduct(product, {
+        opportunityType: Number(product.sales) === 0 ? "Sem vendas segundo a API" : "Baixo volume segundo a API"
       })),
-      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados", "comissão extra"],
-      salesNotice: "O campo sales da API não foi confirmado como total de vendas exibido na página do anúncio. A contagem não é usada como filtro.",
-      message: products.length
-        ? "Ofertas encontradas. A quantidade de vendas do anúncio precisa ser conferida diretamente na Shopee."
-        : "A Shopee retornou ofertas, mas nenhuma corresponde aos demais critérios escolhidos. Tente outra palavra-chave."
+      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados"],
+      salesNotice: "Os números de vendas são valores retornados pela API e ainda não foram confirmados como equivalentes ao total exibido na página do anúncio. Confira cada oportunidade na Shopee.",
+      message: candidates.length
+        ? "Produto campeão encontrado. Abaixo estão alternativas relacionadas com até 10 vendas segundo o campo da API."
+        : "Produto de referência encontrado, mas a busca não retornou alternativas relacionadas com até 10 vendas segundo a API. Tente outra pesquisa."
     });
   } catch (error) {
-    return res.status(502).json({ error: "Falha ao conectar à API da Shopee. Tente novamente." });
+    return res.status(502).json({
+      error: error.message || "Falha ao consultar a API da Shopee. Tente novamente.",
+      shopeeCode: error.code == null ? null : error.code,
+      httpStatus: error.status || null
+    });
   }
 };
