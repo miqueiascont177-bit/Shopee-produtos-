@@ -1,202 +1,75 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ee4d2d"><title>Garimpo Shopee</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ee4d2d">
+<title>Pesquisa de Produtos Shopee</title>
 <style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#252a32;background:#f5f6fa}*{box-sizing:border-box}body{margin:0}.hero{background:#ee4d2d;color:#fff;padding:25px max(18px,calc((100% - 1050px)/2))}.hero h1{margin:0;font-size:27px}.hero p{margin:7px 0 0;font-size:14px;opacity:.94}.wrap{max-width:1050px;margin:22px auto;padding:0 15px}.card{background:#fff;border:1px solid #e6e8ee;border-radius:14px;padding:19px;margin-bottom:15px}.status{display:flex;gap:10px;align-items:flex-start;background:#fff8e9;border:1px solid #f2d79e;border-radius:11px;padding:13px;font-size:13px;line-height:1.5}.dot{width:10px;height:10px;border-radius:50%;background:#e3a12c;flex:none;margin-top:4px}.heading{font-size:19px;margin:0 0 15px}.sub{font-size:13px;color:#737b87;line-height:1.5;margin:-7px 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field label{display:block;font-weight:700;font-size:12px;margin-bottom:7px}.field input,.field select{width:100%;min-height:44px;border:1px solid #d9dde5;border-radius:9px;padding:10px 12px;background:#fff;font-size:14px}.field small{display:block;color:#818895;font-size:11px;line-height:1.4;margin-top:5px}.sales{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.middle{border:1px solid #f1c6b9;background:#fff7f4;border-radius:10px;padding:9px;text-align:center}.middle b{display:block;font-size:20px;color:#e94e2e}.middle span{font-size:10px;color:#777}.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;gap:9px;align-items:flex-start;padding:11px;border:1px solid #eceef2;border-radius:9px;font-size:13px;line-height:1.4}.check input{margin-top:2px;accent-color:#ee4d2d}.btn{width:100%;border:0;border-radius:10px;background:#ee4d2d;color:#fff;font-weight:700;padding:14px;margin-top:17px;font-size:15px;cursor:pointer}.btn:disabled{background:#c6c8ce;cursor:not-allowed}.btn.secondary{background:#29364a;margin-top:9px}.muted{color:#777f8b;font-size:11px;line-height:1.5}.results{overflow:auto;border:1px solid #e6e8ee;border-radius:11px;background:white}.product-cell{display:flex;align-items:center;gap:10px;min-width:260px}.product-cell img{width:66px;height:66px;object-fit:contain;border:1px solid #eceef2;border-radius:8px;background:#fff}.product-title{font-weight:700;color:#d94327;text-decoration:none;line-height:1.35}.product-title:hover{text-decoration:underline}.open-link{display:inline-block;background:#ee4d2d;color:white!important;text-decoration:none;padding:8px 11px;border-radius:7px;font-weight:700;white-space:nowrap}.open-link:hover{opacity:.88}table{width:100%;min-width:920px;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #eff0f3;font-size:12px}th{background:#fafbfc;color:#777f8b;font-size:10px;text-transform:uppercase}.empty{text-align:center;padding:35px 15px;color:#777;font-size:13px}.pill{display:inline-block;border-radius:30px;padding:5px 9px;background:#f1f2f5;font-size:11px;color:#565d68}.pill.warn{background:#fff1df;color:#9b6418}.api{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.api a{color:#e94e2e;font-weight:bold;text-decoration:none;font-size:13px}.foot{font-size:11px;color:#838995;line-height:1.55;margin:13px 2px}.reference{display:flex;gap:12px;align-items:center;padding:12px;margin:0 0 14px;border:1px solid #f1c6b9;background:#fff7f4;border-radius:10px}.reference img{width:76px;height:76px;object-fit:contain;background:#fff;border:1px solid #eee;border-radius:8px}.reference b{display:block;margin-bottom:5px;color:#d94327}.reference small{display:block;color:#666;line-height:1.5}@media(max-width:620px){.grid,.checks{grid-template-columns:1fr}.sales{gap:6px}.card{padding:15px}.hero h1{font-size:23px}.api{grid-template-columns:1fr}}
-.tabs{display:flex;gap:8px;margin:14px 0}.tab-btn{border:1px solid #e2e5eb;background:#f7f8fa;color:#4b5563;padding:10px 14px;border-radius:9px;font-weight:700;cursor:pointer}.tab-btn.active{background:#ee4d2d;border-color:#ee4d2d;color:#fff}.review-tools{display:grid;grid-template-columns:1fr auto;gap:9px;margin:12px 0}.review-tools input{min-width:0;border:1px solid #d9dde5;border-radius:9px;padding:12px;font-size:14px}.review-card{border:1px solid #e8eaf0;border-radius:10px;padding:12px;margin:10px 0}.review-meta{display:flex;gap:10px;flex-wrap:wrap;color:#727987;font-size:11px;margin-bottom:7px}.review-text{font-size:13px;line-height:1.5;white-space:pre-wrap}.review-summary{background:#fff7f4;border:1px solid #f1c6b9;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:12px 0}.inline-reviews{min-width:280px;background:#fbfcfe;padding:12px;border-radius:9px}.inline-reviews .review-card{background:#fff} .review-toggle{border:1px solid #f1c6b9;background:#fff7f4;color:#d94327;border-radius:7px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:11px}.review-activity{min-width:170px;color:#737b87;font-size:11px;line-height:1.5}.review-activity-found{color:#24734b;font-weight:700}@media(max-width:620px){.review-tools{grid-template-columns:1fr}.tabs{flex-wrap:wrap}}</style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#242832;font-family:Arial,Helvetica,sans-serif}.top{background:#ee4d2d;color:#fff;padding:24px 18px;text-align:center}.top h1{margin:0;font-size:25px}.top p{margin:7px 0 0;font-size:14px}.main{max-width:760px;margin:24px auto;padding:0 14px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:13px;padding:18px;margin-bottom:16px}.panel h2{font-size:19px;margin:0 0 8px}.hint{font-size:13px;color:#6b7280;line-height:1.5;margin:0 0 14px}input{width:100%;height:48px;border:1px solid #d1d5db;border-radius:9px;padding:0 13px;font-size:16px}button{width:100%;height:48px;margin-top:11px;border:0;border-radius:9px;background:#ee4d2d;color:#fff;font-weight:700;font-size:16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.results{display:grid;gap:12px}.product{display:flex;gap:13px;align-items:center;border:1px solid #e5e7eb;border-radius:11px;padding:12px}.product img{width:92px;height:92px;object-fit:contain;border:1px solid #eee;border-radius:8px;flex:none}.info{min-width:0}.name{font-size:14px;font-weight:700;line-height:1.4;margin-bottom:7px}.meta{font-size:13px;color:#525866;line-height:1.6}.link{display:inline-block;margin-top:7px;background:#ee4d2d;color:#fff;text-decoration:none;padding:8px 11px;border-radius:7px;font-size:12px;font-weight:700}.empty{padding:24px 10px;text-align:center;color:#6b7280;font-size:14px}.rank{color:#ee4d2d;font-weight:700;margin-bottom:5px;font-size:12px}@media(max-width:480px){.product{align-items:flex-start}.product img{width:76px;height:76px}.top h1{font-size:22px}}
+</style>
 </head>
 <body>
-<header class="hero"><h1>GARIMPO SHOPEE</h1><p>Encontre produtos novos com pouca concorrência para divulgar como afiliado.</p></header>
-<main class="wrap">
-<section class="card">
-<div class="status"><span class="dot"></span><div><b>Integração em configuração.</b><br>A busca é feita somente quando você toca no botão. As credenciais ficam protegidas no servidor.</div></div>
+<header class="top"><h1>GARIMPO SHOPEE</h1><p>Encontre os 3 produtos mais vendidos da sua pesquisa.</p></header>
+<main class="main">
+<section class="panel">
+<h2>Pesquisar produtos</h2>
+<p class="hint">Digite o nome do produto. A pesquisa mostra somente os 3 resultados com maior número de vendas.</p>
+<input id="keyword" type="text" maxlength="100" placeholder="Ex.: Smart TV, air fryer, ventilador">
+<button id="search" type="button">Buscar produtos</button>
 </section>
-<section class="card">
-<h2 class="heading">Sua estratégia de garimpagem</h2>
-<p class="sub">Digite qualquer palavra-chave. A busca procura anúncios daquele produto, independentemente da marca, e classifica as melhores oportunidades pelos dados disponíveis.</p>
-<div class="field">
-<label for="keyword">O que você quer pesquisar?</label>
-<input id="keyword" type="text" placeholder="Ex.: Smart TV, geladeira, furadeira, vestido feminino..." autocomplete="off" maxlength="100">
-<small>Escreva o nome do produto ou tipo de produto. Não precisa escolher categoria nem marca.</small>
-</div>
-<button id="search" class="primary" type="button" style="width:100%;margin-top:12px">Buscar produtos na Shopee</button>
-<div style="height:15px"></div>
-<section class="card">
-<div class="api"><div><h2 class="heading" style="margin-bottom:5px">Conexão com a Shopee</h2><div class="muted">Digite uma palavra-chave e toque em Buscar produtos na Shopee. A consulta só acontece quando você apertar o botão.</div></div><a href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">Central de Afiliados ↗</a></div>
-<div style="margin-top:13px"><span class="pill warn" id="apiStatus">Verificando configuração da API...</span></div>
-</section>
-<section class="card">
-<h2 class="heading">Produtos encontrados</h2>
-<p class="sub">Os produtos aparecem em ordem de pontuação comparativa. A nota não é promessa de venda: abra o anúncio, confira o preço, as variações, as avaliações e a comissão antes de divulgar.</p>
-<div id="productsTab">
-<div id="referenceProduct" class="reference" style="display:none"></div>
-<div class="results"><table><thead><tr><th>Produto</th><th>Preço</th><th>Vendas (sinal API)</th><th>Publicado</th><th>Comissão</th><th>Comissão estimada por item</th><th>Comissão do vendedor (extra)</th><th>Afiliados</th><th>Potencial comparativo</th><th>Por que entrou</th><th>Avaliações recentes</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Toque em “Fazer peneira automática” para consultar os dois segmentos de uma vez. A busca depende da configuração da API oficial na hospedagem.</div></div>
-<p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará o produto específico escolhido. A nota compara comissão, avaliação, desconto, faixa de preço e sinal de vendas da API; a atividade das avaliações recentes pode acrescentar pontos. Não é uma previsão de vendas. Vendas totais do anúncio não serão presumidas.</p>
-</div>
-
+<section class="panel">
+<h2>3 produtos mais vendidos</h2>
+<div id="results" class="results"><div class="empty">Digite um produto acima e toque em Buscar produtos.</div></div>
 </section>
 </main>
 <script>
+const input=document.getElementById("keyword");
+const button=document.getElementById("search");
+const results=document.getElementById("results");
 
-
-function renderReference(product){
- const box=document.getElementById("referenceProduct");
- box.innerHTML="";
- if(!product){box.style.display="none";return}
- box.style.display="flex";
- if(product.imageUrl){const img=document.createElement("img");img.src=product.imageUrl;img.alt=product.productName||"Produto campeão";box.appendChild(img)}
- const details=document.createElement("div");
- const heading=document.createElement("b");heading.textContent="Produto de referência — maior volume encontrado pela API";details.appendChild(heading);
- const name=document.createElement("div");name.textContent=product.productName||"Produto sem nome";details.appendChild(name);
- const note=document.createElement("small");note.textContent="Vendas informadas pela API: "+(product.salesApi==null?"não disponível":product.salesApi)+" (não confirmadas na página pública). Use este produto como referência de procura, não como garantia de vendas.";details.appendChild(note);
- const url=product.offerLink||product.productLink;
- if(url){const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Conferir produto campeão na Shopee";link.style.cssText="display:inline-block;margin-top:6px;color:#d94327;font-weight:bold;font-size:12px";details.appendChild(link)}
- box.appendChild(details);
+function money(value){
+ if(value==null||!Number.isFinite(Number(value)))return "Preço não informado";
+ const n=Number(value);
+ return "R$ "+(n/100000>1000?n/100000:n).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
-
-function formatReviewDate(value){
- if(!value)return "Data não disponível";
- const date=new Date(value);
- return Number.isNaN(date.getTime())?"Data não disponível":date.toLocaleDateString("pt-BR");
+function dateLabel(value){
+ if(!value)return "";
+ const d=new Date(Number(value)*1000);
+ return Number.isNaN(d.getTime())?"":"Oferta desde "+d.toLocaleDateString("pt-BR");
 }
-
-async function loadReviewActivity(products, targets){
- const eligible=products.map((p,i)=>({p,i,url:p.productLink||p.offerLink||""})).filter(x=>x.url);
- targets.forEach(el=>{if(el)el.textContent="Consultando avaliações recentes..."});
- if(!eligible.length){targets.forEach(el=>{if(el)el.textContent="Link indisponível"});return}
- try{
-  const requested=eligible.map(x=>({url:x.url,name:x.p.productName||""}));
-  const start=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:requested})});
-  const started=await start.json();
-  if(!start.ok)throw new Error(started.error||"Não foi possível iniciar a consulta de avaliações.");
-  let result=null;
-  for(let attempt=0;attempt<36;attempt++){
-   await new Promise(resolve=>setTimeout(resolve,2500));
-   const params=new URLSearchParams({runId:started.runId,products:JSON.stringify(requested)});
-   const poll=await fetch("/api/reviews?"+params.toString());
-   const data=await poll.json();
-   if(!poll.ok)throw new Error(data.error||"Falha ao consultar avaliações.");
-   if(data.status==="SUCCEEDED"){result=data;break}
-   if(["FAILED","ABORTED","TIMED-OUT"].includes(data.status))throw new Error("O serviço não conseguiu consultar as avaliações.");
-  }
-  if(!result)throw new Error("A consulta de avaliações demorou mais que o esperado.");
-  const byItem=new Map((result.activities||[]).map(a=>[String(a.itemId),a]));
-  eligible.forEach(x=>{
-   const target=targets[x.i];if(!target)return;
-   const itemId=(String(x.url).match(/-i\.(\d+)\.(\d+)/)||String(x.url).match(/\/product\/(\d+)\/(\d+)/)||[])[2]||"";
-   const activity=byItem.get(itemId);
-   if(!activity||!activity.available){
-    target.textContent="Sem avaliações recentes localizadas";
-    target.title="A consulta não encontrou avaliações para este produto. Isso não significa que não houve vendas.";
-    return;
-   }
-   const pieces=[];
-   pieces.push(activity.newestReviewAt?"Mais recente: "+formatReviewDate(activity.newestReviewAt):"Data não disponível");
-   if(activity.reviewsFound!=null)pieces.push(activity.reviewsFound+" avaliações lidas");
-   if(activity.averageRating!=null)pieces.push("Média "+Number(activity.averageRating).toFixed(1)+" ★");
-   const reviewDate=activity.newestReviewAt?new Date(activity.newestReviewAt):null;
-   const isRecent=reviewDate&&!Number.isNaN(reviewDate.getTime())&&(Date.now()-reviewDate.getTime())<=30*24*60*60*1000;
-   pieces[0]=activity.newestReviewAt?(isRecent?"Avaliação recente: ":"Última avaliação: ")+formatReviewDate(activity.newestReviewAt):"Data não disponível";
-   target.textContent=pieces.join(" · ");
-   target.dataset.reviewDate=reviewDate&&!Number.isNaN(reviewDate.getTime())?String(reviewDate.getTime()):"0";
-   const row=target.closest("tr");const score=row&&row.querySelector(".score-cell");if(score){const ageDays=reviewDate&&!Number.isNaN(reviewDate.getTime())?Math.max(0,(Date.now()-reviewDate.getTime())/86400000):9999;const bonus=ageDays<=7?10:ageDays<=30?6:ageDays<=90?3:0;const final=Math.min(100,Number(score.dataset.baseScore||0)+bonus);score.dataset.finalScore=String(final);score.textContent=final+"/100"+(bonus?" · +"+bonus+" atividade":"");}
-   target.title="Sinal de atividade baseado nas avaliações públicas encontradas. Não é uma contagem de vendas.";
-   target.classList.add("review-activity-found");
-  });
-  const tbody=document.getElementById("rows");
-  const productRows=Array.from(tbody.querySelectorAll("tr")).sort((a,b)=>{
-   const sa=Number(a.querySelector(".score-cell")?.dataset.finalScore||a.querySelector(".score-cell")?.dataset.baseScore||0);
-   const sb=Number(b.querySelector(".score-cell")?.dataset.finalScore||b.querySelector(".score-cell")?.dataset.baseScore||0);
-   return sb-sa;
-  });
-  productRows.forEach(row=>tbody.appendChild(row));
- }catch(error){
-  targets.forEach(el=>{if(el)el.textContent="Avaliações indisponíveis";if(el)el.title=error.message});
- }
-}
-
-function renderProducts(products){
- const rows=document.getElementById("rows");
- rows.innerHTML="";
- const activityTargets=[];
- products.forEach(p=>{
-  const tr=document.createElement("tr");
-  const productCell=document.createElement("td");
-  const wrap=document.createElement("div");wrap.className="product-cell";
-  const url=p.offerLink||p.productLink||"";
-  if(p.imageUrl){
-   const img=document.createElement("img");img.src=p.imageUrl;img.alt=p.productName||"Imagem do produto";img.loading="lazy";img.onerror=()=>img.style.display="none";wrap.appendChild(img);
-  }
-  const title=document.createElement(url?"a":"span");
-  title.className="product-title";title.textContent=p.productName||"Produto sem nome";
-  if(url){title.href=url;title.target="_blank";title.rel="noopener noreferrer";title.title="Abrir este produto na Shopee";}
-  wrap.appendChild(title);productCell.appendChild(wrap);tr.appendChild(productCell);
-  const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.salesApi==null?"não disponível":("API: "+p.salesApi+" · não confirmado"),"não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.estimatedCommissionValue==null?"não disponível":"R$ "+Number(p.estimatedCommissionValue).toFixed(2).replace(".",","),p.sellerCommissionRate==null?"não disponível":(Number(p.sellerCommissionRate)*100).toFixed(2).replace(".",",")+"%","não disponível"];
-  values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
-  const scoreCell=document.createElement("td");scoreCell.className="score-cell";scoreCell.textContent=p.opportunityScore==null?"Sem dados":(p.opportunityScore+"/100");scoreCell.style.fontWeight="700";scoreCell.dataset.baseScore=String(p.opportunityScore||0);tr.appendChild(scoreCell);
-  const reasonCell=document.createElement("td");reasonCell.className="reason-cell";reasonCell.textContent=(p.opportunityReasons||[]).join(" · ")||"Poucos sinais disponíveis";tr.appendChild(reasonCell);
-  const activityCell=document.createElement("td");
-  const activity=document.createElement("div");activity.className="review-activity";activity.textContent=url?"Aguardando consulta...":"Link indisponível";
-  activityCell.appendChild(activity);tr.appendChild(activityCell);activityTargets.push(activity);
-  const link=document.createElement("td");
-  if(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="open-link";a.textContent="Ver produto na Shopee ↗";link.appendChild(a)}
-  else link.textContent="Link não fornecido pela API";
-  tr.appendChild(link);rows.appendChild(tr);
+function showProducts(products){
+ results.innerHTML="";
+ if(!products.length){results.innerHTML='<div class="empty">Nenhum produto encontrado. Tente outro nome.</div>';return}
+ products.forEach((p,index)=>{
+  const card=document.createElement("article");card.className="product";
+  if(p.imageUrl){const img=document.createElement("img");img.src=p.imageUrl;img.alt=p.productName||"Produto";img.loading="lazy";img.onerror=()=>img.remove();card.appendChild(img)}
+  const info=document.createElement("div");info.className="info";
+  const rank=document.createElement("div");rank.className="rank";rank.textContent=(index+1)+"º MAIS VENDIDO";info.appendChild(rank);
+  const name=document.createElement("div");name.className="name";name.textContent=p.productName||"Produto";info.appendChild(name);
+  const meta=document.createElement("div");meta.className="meta";meta.textContent="Vendas informadas pela Shopee: "+(p.sales||0).toLocaleString("pt-BR")+" · "+money(p.price);info.appendChild(meta);
+  const date=dateLabel(p.periodStartTime);if(date){const small=document.createElement("div");small.className="meta";small.textContent=date;info.appendChild(small)}
+  const url=p.offerLink||p.productLink;if(url){const a=document.createElement("a");a.className="link";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ver na Shopee";info.appendChild(a)}
+  card.appendChild(info);results.appendChild(card);
  });
- if(products.length)loadReviewActivity(products,activityTargets);
 }
-
-const apiStatus=document.getElementById("apiStatus");
-fetch("/api/status").then(r=>r.json()).then(data=>{
- const shopee=data.shopeeConfigured??data.configured;
- const apify=data.reviewsConfigured;
- if(shopee&&apify){
-  apiStatus.textContent="Shopee configurada · Apify configurado para avaliações";
-  apiStatus.className="pill";
- }else if(shopee&&!apify){
-  apiStatus.textContent="Shopee configurada · falta APIFY_API_TOKEN para avaliações";
-  apiStatus.className="pill warn";
- }else if(!shopee&&apify){
-  apiStatus.textContent="Apify configurado · faltam credenciais da Shopee";
-  apiStatus.className="pill warn";
- }else{
-  apiStatus.textContent="Faltam credenciais da Shopee e APIFY_API_TOKEN";
-  apiStatus.className="pill warn";
- }
-}).catch(()=>{
- apiStatus.textContent="Não foi possível verificar a configuração das APIs";
- apiStatus.className="pill warn";
-});
-const keywordInput=document.getElementById("keyword");
-const searchButton=document.getElementById("search");
-searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee";
-searchButton.addEventListener("click",async()=>{
- const keyword=keywordInput.value.trim();
- if(!keyword){alert("Digite o produto que deseja pesquisar.");keywordInput.focus();return}
- searchButton.disabled=true;searchButton.textContent="Buscando na Shopee...";
- const rows=document.getElementById("rows"),empty=document.getElementById("empty");
- renderReference(null);rows.innerHTML="";empty.style.display="block";empty.textContent="Pesquisando anúncios de "+keyword+" em diferentes ordenações da Shopee...";
+async function search(){
+ const keyword=input.value.trim();
+ if(!keyword){input.focus();results.innerHTML='<div class="empty">Digite o produto que deseja pesquisar.</div>';return}
+ button.disabled=true;button.textContent="Pesquisando...";
+ results.innerHTML='<div class="empty">Buscando os produtos mais vendidos...</div>';
  try{
-  const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-   keyword,
-   mode:"equilibrado",
-   commissionMin:null
-  })});
+  const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword})});
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Não foi possível consultar a Shopee.");
-  renderReference(data.referenceProduct);
-  renderProducts((data.products||[]).slice(0,10));
-  empty.style.display=(data.products||[]).length?"none":"block";
-  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhum anúncio relacionado foi encontrado. Tente outra palavra-chave.";
-  if(data.salesNotice)empty.textContent+=" "+data.salesNotice;
-  if(data.scoreNotice)empty.textContent+=" "+data.scoreNotice;
- }catch(e){empty.textContent=e.message;alert(e.message)}
- finally{searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee"}
-});
-
-
-
+  if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar na Shopee.");
+  showProducts(data.products||[]);
+ }catch(error){
+  results.innerHTML="";
+  const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message);
+ }finally{button.disabled=false;button.textContent="Buscar produtos"}
+}
+button.addEventListener("click",search);
+input.addEventListener("keydown",event=>{if(event.key==="Enter")search()});
 </script>
-</body></html>
+</body>
+</html>
