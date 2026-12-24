@@ -50,20 +50,40 @@ module.exports = async function handler(req, res) {
   const authorization = `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${signature}`;
 
   try {
-    const upstream = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": authorization
-      },
-      body: payload
-    });
-    const result = await upstream.json();
+    let upstream;
+    let result;
+    // Erro 10000 é um erro interno da Shopee; repetir uma vez pode resolver falhas transitórias.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      upstream = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": authorization
+        },
+        body: payload
+      });
+      result = await upstream.json();
+
+      const firstError = result.errors && result.errors[0];
+      const errorCode = firstError && firstError.extensions && firstError.extensions.code;
+      if (String(errorCode) === "10000" && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        continue;
+      }
+      break;
+    }
 
     if (!upstream.ok || result.errors || !result.data || !result.data.productOfferV2) {
-      const detail = result.errors && result.errors[0] && result.errors[0].message;
+      const firstError = result.errors && result.errors[0];
+      const extensions = firstError && firstError.extensions;
+      const detail = (extensions && extensions.message) || (firstError && firstError.message);
+      const errorCode = extensions && extensions.code;
       return res.status(upstream.status >= 400 ? upstream.status : 502).json({
-        error: detail || "A Shopee não retornou uma resposta válida. Confira as permissões da API e tente novamente."
+        error: detail || (String(errorCode) === "10000"
+          ? "A Shopee retornou erro interno (10000) mesmo após uma nova tentativa. Tente novamente mais tarde."
+          : "A Shopee não retornou uma resposta válida. Confira a mensagem técnica abaixo."),
+        shopeeCode: errorCode == null ? null : errorCode,
+        httpStatus: upstream.status
       });
     }
 
