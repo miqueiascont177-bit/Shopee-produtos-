@@ -229,7 +229,7 @@ ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilter
 categoryEl.addEventListener("change",updateOther);updateOther();
 subtypeEl.addEventListener("change",saveFilters);
 const searchButton=document.getElementById("search");
-searchButton.disabled=false;searchButton.textContent="Buscar campeão e semelhantes";
+searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee";
 searchButton.addEventListener("click",async()=>{
  const category=categoryEl.value==="Outros"?document.getElementById("otherCategory").value.trim():categoryEl.value;
  const selectedType=category==="Outros"?category:subtypeEl.value;
@@ -237,7 +237,7 @@ searchButton.addEventListener("click",async()=>{
  if(!keyword){alert("Escolha o tipo de produto.");return}
  searchButton.disabled=true;searchButton.textContent="Buscando na Shopee...";
  const rows=document.getElementById("rows"),empty=document.getElementById("empty");
- renderReference(null);rows.innerHTML="";empty.style.display="block";empty.textContent="Procurando o produto campeão e alternativas semelhantes na Shopee...";
+ renderReference(null);rows.innerHTML="";empty.style.display="block";empty.textContent="Pesquisando nomes alternativos e anúncios relacionados na Shopee...";
  try{
   const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    keyword,
@@ -251,10 +251,10 @@ searchButton.addEventListener("click",async()=>{
   renderReference(data.referenceProduct);
   renderProducts((data.products||[]).slice(0,10));
   empty.style.display=(data.products||[]).length?"none":"block";
-  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhuma alternativa semelhante com baixo volume segundo a API foi encontrada. Tente outro tipo de produto.";
+  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhum anúncio relacionado foi encontrado. Tente outra forma de escrever o produto ou escolha um tipo mais específico.";
   if(data.salesNotice)empty.textContent+=" "+data.salesNotice;if(data.scoreNotice)empty.textContent+=" "+data.scoreNotice;
  }catch(e){empty.textContent=e.message;alert(e.message)}
- finally{searchButton.disabled=false;searchButton.textContent="Buscar campeão e semelhantes"}
+ finally{searchButton.disabled=false;searchButton.textContent="Buscar produtos na Shopee"}
 });
 
 const autoScanButton=document.getElementById("autoScan");
