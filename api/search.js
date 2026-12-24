@@ -111,7 +111,7 @@ function scoreProducts(products, mode) {
         : commissionScore + ratingScore + discountScore + (demandScore * 0.55 + lowSalesScore * 0.45) + priceScore;
     score = Math.round(Math.max(0, Math.min(100, score)));
     const reasons = [];
-    if (rate > 0) reasons.push("comissão " + (rate * 100).toFixed(1).replace(".", ",") + "%");
+    if (rate > 0) reasons.push("comissão " + (rate * 100).toFixed(1).replace(".", ",") + "%");\n    if (p.commission != null) reasons.push("comissão estimada informada pela API");
     if (rating >= 4.5) reasons.push("avaliação alta");
     if (discount >= 15) reasons.push("desconto anunciado");
     if (sales > 0) reasons.push("sinal de procura na API");
@@ -127,7 +127,7 @@ function scoreProducts(products, mode) {
       opportunityScore: score,
       opportunityReasons: reasons,
       scoreMode: mode,
-      estimatedCommissionValue: price > 0 && rate > 0 ? Number((price * rate).toFixed(2)) : null
+      estimatedCommissionValue: p.commission != null ? Number(p.commission) : (price > 0 && rate > 0 ? Number((price * rate).toFixed(2)) : null)
     };
   }).sort((a, b) => b.opportunityScore - a.opportunityScore);
 }
@@ -154,15 +154,16 @@ module.exports = async function handler(req, res) {
     const terms = searchTerms(keyword);
     const results = [];
     for (const term of terms) {
-      const [best, offers] = await Promise.all([
+      const [best, offers, highCommission] = await Promise.all([
         fetchOffers(appId, secret, term, 2),
-        fetchOffers(appId, secret, term, 1)
+        fetchOffers(appId, secret, term, 1),
+        fetchOffers(appId, secret, term, 5)
       ]);
-      results.push({ term, best, offers });
+      results.push({ term, best, offers, highCommission });
       if (term !== terms[terms.length - 1]) await new Promise(resolve => setTimeout(resolve, 350));
     }
     const allBest = results.flatMap(r => r.best).filter(p => matchesRequestedProduct(p.productName, keyword));
-    const allOffers = results.flatMap(r => r.offers).filter(p => matchesRequestedProduct(p.productName, keyword));
+    const allOffers = results.flatMap(r => [...r.offers, ...r.highCommission]).filter(p => matchesRequestedProduct(p.productName, keyword));
     const dedupe = list => {
       const map = new Map();
       for (const p of list) {
