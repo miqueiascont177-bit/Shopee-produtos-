@@ -37,6 +37,7 @@ let currentPage=0;
 let hasNextPage=false;
 let totalShown=0;
 const seen=new Set();
+const seenShops=new Set();
 
 function money(value){
  if(value==null||!Number.isFinite(Number(value)))return "Preço não informado";
@@ -62,7 +63,8 @@ function addProducts(products){
   card.appendChild(info);results.appendChild(card);
  });
  totalShown+=added;
- count.textContent=totalShown+" anúncio(s) exibido(s)"+(hasNextPage?" · há mais resultados":" · fim dos resultados disponíveis");
+ (products||[]).forEach(p=>{if(p.shopId!=null)seenShops.add(String(p.shopId));else if(p.shopName)seenShops.add(String(p.shopName).toLowerCase())});
+ count.textContent=totalShown+" anúncio(s) encontrado(s) · "+seenShops.size+" loja(s) diferente(s)"+(hasNextPage?" · buscando mais...":" · fim dos resultados disponíveis");
 }
 async function requestPage(page,append){
  const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:currentKeyword,page})});
@@ -72,18 +74,28 @@ async function requestPage(page,append){
  hasNextPage=Boolean(data.hasNextPage);
  addProducts(data.products||[]);
  currentPage=page;
- moreButton.hidden=!hasNextPage;
+ moreButton.hidden=true;
  if(!totalShown){results.innerHTML='<div class="empty">Nenhum anúncio encontrado. Tente outro nome.</div>';count.textContent="0 anúncios encontrados";}
 }
 async function search(){
  const keyword=input.value.trim();
  if(!keyword){input.focus();results.innerHTML='<div class="empty">Digite o produto que deseja pesquisar.</div>';return}
- currentKeyword=keyword;currentPage=0;hasNextPage=false;totalShown=0;seen.clear();
+ currentKeyword=keyword;currentPage=0;hasNextPage=false;totalShown=0;seen.clear();seenShops.clear();
  button.disabled=true;moreButton.hidden=true;button.textContent="Pesquisando...";
  count.textContent="Buscando anúncios...";
  results.innerHTML='<div class="empty">Consultando a Shopee...</div>';
- try{await requestPage(1,false)}
- catch(error){results.innerHTML="";const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message);count.textContent="Não foi possível concluir a pesquisa."}
+ try{
+  let page=1;
+  do{
+   await requestPage(page,page>1);
+   if(hasNextPage){
+    count.textContent=totalShown+" anúncio(s) encontrado(s) · "+seenShops.size+" loja(s) diferente(s) · buscando página "+(page+1)+"...";
+    page++;
+    await new Promise(resolve=>setTimeout(resolve,250));
+   }
+  }while(hasNextPage);
+ }
+ catch(error){results.innerHTML="";const message=document.createElement("div");message.className="empty";message.textContent=error.message;results.appendChild(message);count.textContent="Pesquisa interrompida: "+totalShown+" anúncio(s) carregado(s) · "+seenShops.size+" loja(s). "+error.message;}
  finally{button.disabled=false;button.textContent="Buscar produtos"}
 }
 async function loadMore(){
