@@ -36,8 +36,8 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Digite um tipo de produto válido (até 100 caracteres)." });
   }
 
-  const salesMin = Math.max(1, Math.min(10, Number(req.body.salesMin || 1)));
-  const salesMax = Math.max(salesMin, Math.min(10, Number(req.body.salesMax || 10)));
+  // productOfferV2.sales não foi validado como total de vendas do anúncio.
+  // Não usar esse campo para filtrar nem apresentá-lo como venda confirmada.
   const commissionMin = req.body.commissionMin === null || req.body.commissionMin === ""
     ? null : Number(req.body.commissionMin);
   const affiliateMax = req.body.affiliateMax === null || req.body.affiliateMax === ""
@@ -89,18 +89,15 @@ module.exports = async function handler(req, res) {
 
     let products = result.data.productOfferV2.nodes || [];
     products = products.filter(p => {
-      const sales = Number(p.sales);
       const rate = Number(p.commissionRate);
-      if (!Number.isFinite(sales) || sales < salesMin || sales > salesMax) return false;
       if (commissionMin !== null && Number.isFinite(commissionMin) && rate * 100 < commissionMin) return false;
-      // A Open API consultada não informa contagem de afiliados nem data de publicação.
-      // Não aplicar filtros para campos que a fonte não fornece.
+      // Vendas do anúncio, afiliados e data de publicação não foram validados.
       return true;
     });
 
     products.sort((a, b) =>
       (Number(b.commissionRate) - Number(a.commissionRate)) ||
-      (Number(a.sales) - Number(b.sales))
+      (Number(b.ratingStar) - Number(a.ratingStar))
     );
 
     return res.status(200).json({
@@ -108,14 +105,18 @@ module.exports = async function handler(req, res) {
       received: (result.data.productOfferV2.nodes || []).length,
       products: products.slice(0, 10).map(p => ({
         ...p,
+        sales: null,
+        salesApi: p.sales == null ? null : p.sales,
+        salesVerified: false,
         extraCommission: null,
         affiliateCount: null,
         listingCreatedAt: null
       })),
-      unavailableFields: ["data de publicação", "quantidade de afiliados", "comissão extra"],
+      unavailableFields: ["total de vendas confirmado do anúncio", "data de publicação", "quantidade de afiliados", "comissão extra"],
+      salesNotice: "O campo sales da API não foi confirmado como total de vendas exibido na página do anúncio. A contagem não é usada como filtro.",
       message: products.length
-        ? undefined
-        : "A Shopee retornou ofertas, mas nenhuma das 20 primeiras corresponde ao intervalo de vendas escolhido. A consulta usa a ordenação por maior comissão; tente outra palavra-chave."
+        ? "Ofertas encontradas. A quantidade de vendas do anúncio precisa ser conferida diretamente na Shopee."
+        : "A Shopee retornou ofertas, mas nenhuma corresponde aos demais critérios escolhidos. Tente outra palavra-chave."
     });
   } catch (error) {
     return res.status(502).json({ error: "Falha ao conectar à API da Shopee. Tente novamente." });
