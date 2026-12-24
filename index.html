@@ -49,7 +49,7 @@
 </section>
 <section class="card">
 <div class="api"><div><h2 class="heading" style="margin-bottom:5px">Conexão com a Shopee</h2><div class="muted">Consulta manual por categoria. Nenhuma busca será executada em segundo plano.</div></div><a href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">Central de Afiliados ↗</a></div>
-<div style="margin-top:13px"><span class="pill warn">API oficial — configuração necessária</span></div>
+<div style="margin-top:13px"><span class="pill warn" id="apiStatus">Verificando configuração da API...</span></div>
 </section>
 <section class="card">
 <h2 class="heading">Produtos encontrados</h2>
@@ -63,6 +63,19 @@ const ids=["category","otherCategory","salesMin","salesMax","age","commission","
 function saveFilters(){const data={};ids.forEach(id=>{const e=document.getElementById(id);data[id]=e.type==="checkbox"?e.checked:e.value});try{localStorage.setItem("garimpoShopeeFilters",JSON.stringify(data));}catch{}}
 function loadFilters(){try{const d=JSON.parse(localStorage.getItem("garimpoShopeeFilters")||"{}");ids.forEach(id=>{if(d[id]!==undefined){const e=document.getElementById(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id]}})}catch{}}
 loadFilters();
+const apiStatus=document.getElementById("apiStatus");
+fetch("/api/status").then(r=>r.json()).then(data=>{
+ if(data.configured){
+  apiStatus.textContent="Credenciais encontradas — API pronta para teste";
+  apiStatus.className="pill";
+ }else{
+  apiStatus.textContent="Credenciais não encontradas no ambiente Production";
+  apiStatus.className="pill warn";
+ }
+}).catch(()=>{
+ apiStatus.textContent="Não foi possível verificar a configuração da API";
+ apiStatus.className="pill warn";
+});
 const categoryEl=document.getElementById("category"),otherWrap=document.getElementById("otherWrap");
 function updateOther(){otherWrap.style.display=categoryEl.value==="Outros"?"block":"none";saveFilters()}
 ids.forEach(id=>document.getElementById(id).addEventListener("change",saveFilters));
