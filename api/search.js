@@ -64,6 +64,39 @@ function toDisplayProduct(product, extra = {}) {
   };
 }
 
+function normalizeText(value) {
+  return String(value || "").toLowerCase()
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+}
+
+function matchesRequestedProduct(productName, keyword) {
+  const title = normalizeText(productName);
+  const query = normalizeText(keyword);
+  if (!title || !query) return false;
+
+  const aliases = {
+    "geladeira": ["geladeira", "refrigerador", "frigobar"],
+    "refrigerador": ["geladeira", "refrigerador"],
+    "tv": [" tv ", "smart tv", "televisao", "televisor"],
+    "televisao": ["televisao", "televisor", " tv "],
+    "ar condicionado": ["ar condicionado", "climatizador"],
+    "microondas": ["microondas", "micro onda"],
+    "air fryer": ["air fryer", "fritadeira eletrica"],
+    "fogao": ["fogao", "cooktop"],
+    "maquina de lavar": ["maquina de lavar", "lavadora de roupas"],
+    "freezer": ["freezer", "congelador"]
+  };
+  const terms = aliases[query] || [query];
+  return terms.some(term => {
+    const normalizedTerm = normalizeText(term);
+    if (normalizedTerm.length <= 2) {
+      return (" " + title + " ").includes(" " + normalizedTerm + " ");
+    }
+    return title.includes(normalizedTerm);
+  });
+}
+
 function titleSearchPhrase(name, originalKeyword) {
   const ignored = new Set(["para", "com", "sem", "kit", "novo", "nova", "original", "promoção", "oferta"]);
   const words = String(name || "").toLowerCase()
@@ -96,25 +129,22 @@ module.exports = async function handler(req, res) {
 
   try {
     // 1) Encontra um produto de referência usando a ordenação por quantidade vendida.
-    const bestSellers = await fetchOffers(appId, secret, keyword, 2);
+    const bestSellers = (await fetchOffers(appId, secret, keyword, 2))
+      .filter(product => matchesRequestedProduct(product.productName, keyword));
     const reference = [...bestSellers].sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))[0] || null;
 
     if (!reference) {
       return res.status(200).json({
         keyword, referenceProduct: null, products: [],
-        message: "A Shopee não retornou um produto de referência para essa pesquisa. Tente outro tipo de produto."
+        message: "A Shopee não retornou produtos cujo título corresponda a “" + keyword + "”. Nenhum produto de outra categoria será mostrado. Tente outro termo mais específico."
       });
     }
 
     // 2) Procura alternativas relacionadas pela busca original e por palavras do produto campeão.
+    // Mantém a busca presa ao tipo escolhido. Não amplia a pesquisa usando
+    // palavras aleatórias do título do produto de referência.
     const candidateKeywords = [keyword];
-    const phrase = titleSearchPhrase(reference.productName, keyword);
-    if (phrase) candidateKeywords.push(phrase);
-
-    const candidateLists = [];
-    for (const candidateKeyword of candidateKeywords) {
-      candidateLists.push(await fetchOffers(appId, secret, candidateKeyword, 1));
-    }
+    const candidateLists = [await fetchOffers(appId, secret, keyword, 1)];
 
     const byId = new Map();
     for (const product of candidateLists.flat()) {
@@ -125,6 +155,7 @@ module.exports = async function handler(req, res) {
     const referenceId = String(reference.itemId || "");
     let candidates = Array.from(byId.values()).filter(product => {
       if (referenceId && String(product.itemId) === referenceId) return false;
+      if (!matchesRequestedProduct(product.productName, keyword)) return false;
       const apiSales = Number(product.sales);
       if (!Number.isFinite(apiSales) || apiSales < 0 || apiSales > 10) return false;
       const rate = Number(product.commissionRate);
