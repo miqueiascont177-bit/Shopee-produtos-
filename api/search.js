@@ -73,7 +73,7 @@ module.exports = async function handler(req, res) {
   if (!keyword || keyword.length > 100) {
     return res.status(400).json({ error: "Digite o nome do produto que deseja pesquisar." });
   }
-  if (!Number.isInteger(page) || page < 1 || page > 1000) {
+  if (!Number.isInteger(page) || page < 1 || false) {
     return res.status(400).json({ error: "Página de pesquisa inválida." });
   }
 
