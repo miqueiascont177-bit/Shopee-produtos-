@@ -15,7 +15,7 @@
 </section>
 <section class="card">
 <h2 class="heading">Sua estratégia de garimpagem</h2>
-<p class="sub">Os critérios abaixo seguem o que você definiu. Não vamos priorizar produtos com muitas vendas.</p>
+<p class="sub">Escolha o produto e o tipo de oportunidade. O sistema compara os anúncios pelos dados disponíveis e explica os sinais encontrados.</p>
 <div class="grid">
 <div class="field"><label for="category">Escolha o tipo de produto</label>
 <select id="category">
@@ -35,7 +35,7 @@
 <div style="height:14px"></div>
 <div class="grid">
 <div class="field"><label for="age">Anúncio recente</label><select id="age"><option value="">Definir depois / qualquer data</option><option value="7">Até 7 dias</option><option value="15">Até 15 dias</option><option value="30">Até 30 dias</option><option value="60">Até 60 dias</option><option value="90">Até 90 dias</option></select><small>A data só será filtrada se a fonte autorizada fornecer a publicação do anúncio.</small></div>
-<div class="field"><label for="commission">Comissão mínima (%)</label><input id="commission" type="number" min="0" max="100" step=".1" placeholder="Defina o que considera uma comissão boa"><small>Você pode ajustar o percentual; não vou inventar um valor mínimo.</small></div>
+<div class="field"><label for="commission">Comissão mínima (%)</label><input id="commission" type="number" min="0" max="100" step=".1" placeholder="Sem mínimo"><small>O ranking considera comissão e valor estimado por venda.</small></div><div class="field"><label for="mode">Estratégia da peneira</label><select id="mode"><option value="equilibrado">Equilibrado — procura + oportunidade</option><option value="pouco_explorados">Pouco explorados — sinais de menor volume</option><option value="demanda">Demanda comprovada — maior procura na API</option></select><small>A pontuação compara apenas os produtos desta busca; não prevê vendas.</small></div>
 <div class="field"><label for="affiliates">Máximo de afiliados divulgando</label><input id="affiliates" type="number" min="0" placeholder="Defina o limite de concorrência"><small>Em branco = não aplicar limite até termos o dado.</small></div>
 
 </div>
@@ -46,9 +46,9 @@
 
 <label class="check"><input id="recent" type="checkbox" checked><span><b>Priorizar anúncios recentes</b><br>Usar a data real quando disponível.</span></label>
 </div>
-<button class="btn" id="autoScan">Fazer peneira automática — Eletrônicos + Móveis</button>
+<button class="btn" id="autoScan">Peneirar o produto selecionado</button>
 <button class="btn secondary" id="search" disabled>Busca manual por categoria</button>
-<p class="muted">A peneira automática consulta termos de eletrônicos e móveis, junta os resultados, remove duplicados e prioriza comissão alta e boa avaliação. A quantidade de vendas não é usada como filtro até ser validada. O App Secret fica somente na Vercel.</p>
+<p class="muted">A busca consulta variações do termo escolhido, remove anúncios repetidos e classifica até 10 oportunidades. Vendas da API são apenas um sinal auxiliar; concorrência, data de publicação e comissão extra só entram no ranking quando houver dados verificáveis. O App Secret fica somente na Vercel.</p>
 </section>
 <section class="card">
 <div class="api"><div><h2 class="heading" style="margin-bottom:5px">Conexão com a Shopee</h2><div class="muted">Consulta manual por categoria. Nenhuma busca será executada em segundo plano.</div></div><a href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">Central de Afiliados ↗</a></div>
@@ -56,17 +56,17 @@
 </section>
 <section class="card">
 <h2 class="heading">Produtos encontrados</h2>
-<p class="sub">A busca manual primeiro identifica um produto de referência com maior volume segundo a API e depois procura anúncios semelhantes com até 10 vendas segundo a API. Confira a contagem na Shopee antes de decidir.</p>
+<p class="sub">Os produtos aparecem em ordem de pontuação comparativa. A nota não é promessa de venda: abra o anúncio, confira o preço, as variações, as avaliações e a comissão antes de divulgar.</p>
 <div id="productsTab">
 <div id="referenceProduct" class="reference" style="display:none"></div>
-<div class="results"><table><thead><tr><th>Produto / abrir na Shopee</th><th>Preço</th><th>Vendas (API, não confirmadas)</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Atividade por avaliações recentes</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Toque em “Fazer peneira automática” para consultar os dois segmentos de uma vez. A busca depende da configuração da API oficial na hospedagem.</div></div>
+<div class="results"><table><thead><tr><th>Produto</th><th>Preço</th><th>Vendas (sinal API)</th><th>Publicado</th><th>Comissão</th><th>Comissão extra</th><th>Afiliados</th><th>Potencial comparativo</th><th>Por que entrou</th><th>Avaliações recentes</th><th>Link</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Toque em “Fazer peneira automática” para consultar os dois segmentos de uma vez. A busca depende da configuração da API oficial na hospedagem.</div></div>
 <p class="foot">Transparência dos dados: se a API não fornecer data de publicação, número de afiliados ou vídeos de criadores, o campo será marcado como “não disponível”. Esses dados não serão estimados nem inventados. A quantidade de vídeos não será usada como filtro. A seleção respeitará a categoria escolhida e os dados de comissão disponíveis. Vendas totais do anúncio não serão presumidas.</p>
 </div>
 
 </section>
 </main>
 <script>
-const ids=["category","otherCategory","salesMin","salesMax","age","commission","affiliates","bonus","fewAffiliates","recent"];
+const ids=["category","otherCategory","salesMin","salesMax","age","commission","affiliates","bonus","fewAffiliates","recent","mode"];
 function saveFilters(){const data={};ids.forEach(id=>{const e=document.getElementById(id);data[id]=e.type==="checkbox"?e.checked:e.value});try{localStorage.setItem("garimpoShopeeFilters",JSON.stringify(data));}catch{}}
 function loadFilters(){try{const d=JSON.parse(localStorage.getItem("garimpoShopeeFilters")||"{}");ids.forEach(id=>{if(d[id]!==undefined){const e=document.getElementById(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id]}})}catch{}}
 loadFilters();
@@ -131,14 +131,15 @@ async function loadReviewActivity(products, targets){
    pieces[0]=activity.newestReviewAt?(isRecent?"Avaliação recente: ":"Última avaliação: ")+formatReviewDate(activity.newestReviewAt):"Data não disponível";
    target.textContent=pieces.join(" · ");
    target.dataset.reviewDate=reviewDate&&!Number.isNaN(reviewDate.getTime())?String(reviewDate.getTime()):"0";
+   const row=target.closest("tr");const score=row&&row.querySelector(".score-cell");if(score){const ageDays=reviewDate&&!Number.isNaN(reviewDate.getTime())?Math.max(0,(Date.now()-reviewDate.getTime())/86400000):9999;const bonus=ageDays<=7?10:ageDays<=30?6:ageDays<=90?3:0;const final=Math.min(100,Number(score.dataset.baseScore||0)+bonus);score.dataset.finalScore=String(final);score.textContent=final+"/100"+(bonus?" · +"+bonus+" atividade":"");}
    target.title="Sinal de atividade baseado nas avaliações públicas encontradas. Não é uma contagem de vendas.";
    target.classList.add("review-activity-found");
   });
   const tbody=document.getElementById("rows");
   const productRows=Array.from(tbody.querySelectorAll("tr")).sort((a,b)=>{
-   const da=Number(a.querySelector(".review-activity")?.dataset.reviewDate||0);
-   const db=Number(b.querySelector(".review-activity")?.dataset.reviewDate||0);
-   return db-da;
+   const sa=Number(a.querySelector(".score-cell")?.dataset.finalScore||a.querySelector(".score-cell")?.dataset.baseScore||0);
+   const sb=Number(b.querySelector(".score-cell")?.dataset.finalScore||b.querySelector(".score-cell")?.dataset.baseScore||0);
+   return sb-sa;
   });
   productRows.forEach(row=>tbody.appendChild(row));
  }catch(error){
@@ -162,8 +163,8 @@ function renderProducts(products){
   title.className="product-title";title.textContent=p.productName||"Produto sem nome";
   if(url){title.href=url;title.target="_blank";title.rel="noopener noreferrer";title.title="Abrir este produto na Shopee";}
   wrap.appendChild(title);productCell.appendChild(wrap);tr.appendChild(productCell);
-  const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.salesApi==null?"não disponível":("API: "+p.salesApi+" · conferir na Shopee"),"não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.extraCommission??"não disponível","não disponível"];
-  values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  const values=[p.price==null?"não disponível":"R$ "+Number(p.price).toFixed(2).replace(".",","),p.salesApi==null?"não disponível":("API: "+p.salesApi+" · não confirmado"),"não disponível",p.commissionRate==null?"não disponível":(Number(p.commissionRate)*100).toFixed(2).replace(".",",")+"%",p.extraCommission??"não disponível","não disponível"];
+  values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});\n  const scoreCell=document.createElement("td");scoreCell.className="score-cell";scoreCell.textContent=p.opportunityScore==null?"Sem dados":(p.opportunityScore+"/100");scoreCell.style.fontWeight="700";scoreCell.dataset.baseScore=String(p.opportunityScore||0);tr.appendChild(scoreCell);\n  const reasonCell=document.createElement("td");reasonCell.className="reason-cell";reasonCell.textContent=(p.opportunityReasons||[]).join(" · ")||"Poucos sinais disponíveis";tr.appendChild(reasonCell);
   const activityCell=document.createElement("td");
   const activity=document.createElement("div");activity.className="review-activity";activity.textContent=url?"Aguardando consulta...":"Link indisponível";
   activityCell.appendChild(activity);tr.appendChild(activityCell);activityTargets.push(activity);
@@ -226,6 +227,7 @@ searchButton.addEventListener("click",async()=>{
  try{
   const response=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    keyword,
+   mode:document.getElementById("mode").value,
    commissionMin:document.getElementById("commission").value||null,
    affiliateMax:document.getElementById("affiliates").value||null,
    listingDays:document.getElementById("age").value||null
@@ -236,28 +238,13 @@ searchButton.addEventListener("click",async()=>{
   renderProducts((data.products||[]).slice(0,10));
   empty.style.display=(data.products||[]).length?"none":"block";
   if(!(data.products||[]).length)empty.textContent=data.message||"Nenhuma alternativa semelhante com baixo volume segundo a API foi encontrada. Tente outro tipo de produto.";
-  if(data.salesNotice)empty.textContent+=" "+data.salesNotice;
+  if(data.salesNotice)empty.textContent+=" "+data.salesNotice;if(data.scoreNotice)empty.textContent+=" "+data.scoreNotice;
  }catch(e){empty.textContent=e.message;alert(e.message)}
  finally{searchButton.disabled=false;searchButton.textContent="Buscar campeão e semelhantes"}
 });
 
 const autoScanButton=document.getElementById("autoScan");
-autoScanButton.addEventListener("click",async()=>{
- autoScanButton.disabled=true;autoScanButton.textContent="Fazendo peneira nos dois nichos...";
- searchButton.disabled=true;
- const rows=document.getElementById("rows"),empty=document.getElementById("empty");
- rows.innerHTML="";empty.style.display="block";empty.textContent="Consultando eletrônicos e móveis na API oficial da Shopee. Isso pode levar alguns segundos...";
- try{
-  const response=await fetch("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({commissionMin:document.getElementById("commission").value||""})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Não foi possível executar a peneira automática.");
-  renderProducts(data.products||[]);
-  empty.style.display=(data.products||[]).length?"none":"block";
-  if(!(data.products||[]).length)empty.textContent=data.message||"Nenhuma oportunidade encontrada.";
-  if(data.errors&&data.errors.length)empty.style.display="block",empty.textContent=(data.message||"Varredura parcial.")+" Consultas com falha: "+data.errors.map(e=>e.keyword).join(", ");
- }catch(e){empty.textContent=e.message;alert(e.message)}
- finally{autoScanButton.disabled=false;autoScanButton.textContent="Fazer peneira automática — Eletrônicos + Móveis";searchButton.disabled=false}
-});
+autoScanButton.addEventListener("click",()=>{searchButton.click()});
 
 </script>
 </body></html>
